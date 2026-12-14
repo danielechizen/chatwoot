@@ -79,13 +79,47 @@ RSpec.describe 'POST /api/v1/accounts/:id/redirect_tokens', type: :request do
     expect(stored_payload(response.parsed_body['token'])['origin_display_id']).to be_nil
   end
 
-  it 'returns a null website url when the inbox url is not http(s), and still returns a token' do
-    web_widget.update!(website_url: 'example.com')
+  it 'returns the channel website url with https and without a trailing slash' do
+    web_widget.update!(website_url: 'example.com/')
 
     issue
 
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body['token']).to be_present
+    expect(response.parsed_body['website_url']).to eq('https://example.com')
+  end
+
+  it 'keeps an existing http or https scheme and strips one trailing slash' do
+    web_widget.update!(website_url: 'http://example.com/path/')
+
+    issue
+
+    expect(response.parsed_body['website_url']).to eq('http://example.com/path')
+
+    web_widget.update!(website_url: 'https://example.com/')
+
+    issue
+
+    expect(response.parsed_body['website_url']).to eq('https://example.com')
+  end
+
+  it 'returns a null website url when the channel url is blank, and still returns a token' do
+    # Presence validation blocks a blank Website URL, which is the stored state this response still has to handle.
+    web_widget.website_url = '   '
+    web_widget.save!(validate: false)
+
+    issue
+
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body['token']).to be_present
+    expect(response.parsed_body['website_url']).to be_nil
+
+    web_widget.website_url = nil
+    web_widget.save!(validate: false)
+
+    issue
+
+    expect(response).to have_http_status(:ok)
     expect(response.parsed_body['website_url']).to be_nil
   end
 
