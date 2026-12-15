@@ -29,6 +29,11 @@ properties:
 
       For replies, set `in_reply_to` to a Chatwoot message ID in this conversation,
       or `in_reply_to_external_id` to its `source_id`.
+
+      For a WhatsApp Cloud text message, `whatsapp_cta_url` is sent as an interactive
+      CTA URL button. `url` must be http(s). `display_text` is the button label
+      (defaults to `Abrir`, truncated to 20 characters). Attachments, templates, and
+      other interactive messages ignore this key.
     example:
       items:
         - title: 'Option 1'

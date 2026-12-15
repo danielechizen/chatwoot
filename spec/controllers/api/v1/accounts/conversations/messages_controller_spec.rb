@@ -236,6 +236,22 @@ RSpec.describe 'Conversation Messages API', type: :request do
         expect(conversation.messages.count).to eq(1)
         expect(conversation.messages.first.content_type).to eq(params[:content_type])
       end
+
+      it 'persists whatsapp_cta_url content attributes' do
+        create(:agent_bot_inbox, inbox: inbox, agent_bot: agent_bot)
+        cta = { 'display_text' => 'Abrir', 'url' => 'https://example.com/pedido' }
+        params = { content: 'Acompanhe seu pedido', content_attributes: { whatsapp_cta_url: cta } }
+
+        post api_v1_account_conversation_messages_url(account_id: account.id, conversation_id: conversation.display_id),
+             params: params,
+             headers: { api_access_token: agent_bot.access_token.token },
+             as: :json
+
+        expect(response).to have_http_status(:success)
+        message = conversation.messages.last
+        expect(message.content_attributes['whatsapp_cta_url']).to eq(cta)
+        expect(response.parsed_body.dig('content_attributes', 'whatsapp_cta_url')).to eq(cta)
+      end
     end
   end
 
@@ -447,6 +463,21 @@ RSpec.describe 'Conversation Messages API', type: :request do
           expect(response).to have_http_status(:success)
           expect(message.reload.status).to eq('failed')
           expect(message.reload.external_error).to eq('err123')
+        end
+
+        it 'keeps whatsapp_cta_url when the status is updated' do
+          cta = { 'display_text' => 'Abrir', 'url' => 'https://example.com/pedido' }
+          message.update!(content_attributes: { whatsapp_cta_url: cta })
+
+          patch api_v1_account_conversation_message_url(
+            account_id: account.id,
+            conversation_id: conversation.display_id,
+            id: message.id
+          ), params: { status: 'delivered' }, headers: agent.create_new_auth_token, as: :json
+
+          expect(response).to have_http_status(:success)
+          expect(message.reload.status).to eq('delivered')
+          expect(message.content_attributes['whatsapp_cta_url']).to eq(cta)
         end
       end
     end
