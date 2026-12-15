@@ -7,7 +7,13 @@ class Whatsapp::Providers::WhatsappCloudService < Whatsapp::Providers::BaseServi
     elsif message.content_type == 'input_select'
       send_interactive_text_message(phone_number, message)
     else
-      send_text_message(phone_number, message)
+      response = Whatsapp::CloudOutgoingMessage.new(
+        url: "#{phone_id_path}/messages",
+        headers: api_headers,
+        recipient: recipient_params(phone_number),
+        reply_context: whatsapp_reply_context(message)
+      ).deliver(message)
+      process_response(response, message)
     end
   end
 
@@ -123,22 +129,6 @@ class Whatsapp::Providers::WhatsappCloudService < Whatsapp::Providers::BaseServi
 
   def business_account_path
     "#{api_base_path}/v14.0/#{whatsapp_channel.provider_config['business_account_id']}"
-  end
-
-  def send_text_message(phone_number, message)
-    response = HTTParty.post(
-      "#{phone_id_path}/messages",
-      headers: api_headers,
-      body: {
-        messaging_product: 'whatsapp',
-        context: whatsapp_reply_context(message),
-        **recipient_params(phone_number),
-        text: { body: message.outgoing_content },
-        type: 'text'
-      }.to_json
-    )
-
-    process_response(response, message)
   end
 
   def send_attachment_message(phone_number, message)

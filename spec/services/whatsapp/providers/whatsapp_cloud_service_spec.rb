@@ -179,6 +179,75 @@ describe Whatsapp::Providers::WhatsappCloudService do
     end
   end
 
+  describe '#send_message with whatsapp_cta_url' do
+    let(:messages_url) { 'https://graph.facebook.com/v13.0/123456789/messages' }
+    let(:cta_fragment_url) { 'https://example.com/open#cw_redirect=token&cw_open=1' }
+
+    def text_message_body(content)
+      {
+        messaging_product: 'whatsapp',
+        context: nil,
+        to: '+123456789',
+        text: { body: content },
+        type: 'text'
+      }
+    end
+
+    def cta_url_message_body(content, display_text, url)
+      {
+        messaging_product: 'whatsapp',
+        to: '+123456789',
+        type: 'interactive',
+        interactive: {
+          type: 'cta_url',
+          body: { text: content },
+          action: {
+            name: 'cta_url',
+            parameters: {
+              display_text: display_text,
+              url: url
+            }
+          }
+        }
+      }
+    end
+
+    it 'sends an interactive cta_url message and keeps the url fragment' do
+      cta_message = create(:message, conversation: conversation, message_type: :outgoing, content: 'Open the page',
+                                     inbox: whatsapp_channel.inbox,
+                                     content_attributes: {
+                                       whatsapp_cta_url: { display_text: 'Open page', url: cta_fragment_url }
+                                     })
+      stub_request(:post, messages_url)
+        .with(body: cta_url_message_body(cta_message.content, 'Open page', cta_fragment_url).to_json)
+        .to_return(status: 200, body: whatsapp_response.to_json, headers: response_headers)
+
+      expect(service.send_message('+123456789', cta_message)).to eq 'message_id'
+    end
+
+    it 'sends the current text message when whatsapp_cta_url is absent' do
+      stub_request(:post, messages_url)
+        .with(body: text_message_body(message.content).to_json)
+        .to_return(status: 200, body: whatsapp_response.to_json, headers: response_headers)
+
+      expect(service.send_message('+123456789', message)).to eq 'message_id'
+    end
+
+    it 'sends the current text message when display_text or url is missing' do
+      stub_request(:post, messages_url)
+        .with(body: text_message_body('Still text').to_json)
+        .to_return(status: 200, body: whatsapp_response.to_json, headers: response_headers)
+
+      [{ url: cta_fragment_url }, { display_text: 'Open page' }].each do |whatsapp_cta_url|
+        incomplete = create(:message, conversation: conversation, message_type: :outgoing, content: 'Still text',
+                                      inbox: whatsapp_channel.inbox,
+                                      content_attributes: { whatsapp_cta_url: whatsapp_cta_url })
+
+        expect(service.send_message('+123456789', incomplete)).to eq 'message_id'
+      end
+    end
+  end
+
   describe '#send_interactive message' do
     context 'when called' do
       it 'calls message endpoints with button payload when number of items is less than or equal to 3' do
