@@ -94,9 +94,12 @@ class RedirectTokens::Issuer
   def website_url_for(inbox)
     url = inbox.channel.website_url
     return unless url.is_a?(String)
-    return unless url.match?(%r{\Ahttps?://}i)
 
-    url
+    normalized = url.strip.delete_suffix('/')
+    return if normalized.blank?
+    return normalized if normalized.match?(%r{\Ahttps?://}i)
+
+    "https://#{normalized}"
   end
 
   def failure(status, error)
