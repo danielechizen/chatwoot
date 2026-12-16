@@ -177,6 +177,173 @@ describe Whatsapp::Providers::WhatsappCloudService do
         expect(service.send_message('+123456789', message)).to eq 'message_id'
       end
     end
+
+    context 'when content_attributes include whatsapp_cta_url' do
+      let(:cta_url) { 'https://example.com/pedidos/1' }
+      let(:cta_message) do
+        create(
+          :message,
+          conversation: conversation,
+          message_type: :outgoing,
+          content: 'Acompanhe seu pedido',
+          inbox: whatsapp_channel.inbox,
+          content_attributes: { whatsapp_cta_url: { display_text: 'Abrir pedido', url: cta_url } }
+        )
+      end
+
+      def stub_messages(body)
+        stub_request(:post, 'https://graph.facebook.com/v13.0/123456789/messages')
+          .with(body: body.to_json)
+          .to_return(status: 200, body: whatsapp_response.to_json, headers: response_headers)
+      end
+
+      it 'sends an interactive cta_url button instead of a text message' do
+        stub_messages(
+          messaging_product: 'whatsapp',
+          recipient_type: 'individual',
+          to: '+123456789',
+          type: 'interactive',
+          interactive: {
+            type: 'cta_url',
+            body: { text: 'Acompanhe seu pedido' },
+            action: {
+              name: 'cta_url',
+              parameters: { display_text: 'Abrir pedido', url: cta_url }
+            }
+          }
+        )
+
+        expect(service.send_message('+123456789', cta_message)).to eq 'message_id'
+      end
+
+      it 'defaults a blank label to Abrir and accepts an http url' do
+        cta_message.update!(content_attributes: { whatsapp_cta_url: { display_text: '   ', url: 'http://example.com/a' } })
+        stub_messages(
+          messaging_product: 'whatsapp',
+          recipient_type: 'individual',
+          to: '+123456789',
+          type: 'interactive',
+          interactive: {
+            type: 'cta_url',
+            body: { text: 'Acompanhe seu pedido' },
+            action: {
+              name: 'cta_url',
+              parameters: { display_text: 'Abrir', url: 'http://example.com/a' }
+            }
+          }
+        )
+
+        expect(service.send_message('+123456789', cta_message)).to eq 'message_id'
+      end
+
+      it 'truncates the button label to 20 characters' do
+        cta_message.update!(content_attributes: { whatsapp_cta_url: { display_text: '123456789012345678901', url: cta_url } })
+        stub_messages(
+          messaging_product: 'whatsapp',
+          recipient_type: 'individual',
+          to: '+123456789',
+          type: 'interactive',
+          interactive: {
+            type: 'cta_url',
+            body: { text: 'Acompanhe seu pedido' },
+            action: {
+              name: 'cta_url',
+              parameters: { display_text: '12345678901234567890', url: cta_url }
+            }
+          }
+        )
+
+        expect(service.send_message('+123456789', cta_message)).to eq 'message_id'
+      end
+
+      it 'keeps a non-text message on the text payload' do
+        cta_message.update!(content_type: 'integrations')
+        stub_messages(
+          messaging_product: 'whatsapp',
+          context: nil,
+          to: '+123456789',
+          text: { body: 'Acompanhe seu pedido' },
+          type: 'text'
+        )
+
+        expect(service.send_message('+123456789', cta_message)).to eq 'message_id'
+      end
+
+      it 'keeps the text payload when the url is blank' do
+        cta_message.update!(content_attributes: { whatsapp_cta_url: { display_text: 'Abrir', url: '   ' } })
+        stub_messages(
+          messaging_product: 'whatsapp',
+          context: nil,
+          to: '+123456789',
+          text: { body: 'Acompanhe seu pedido' },
+          type: 'text'
+        )
+
+        expect(service.send_message('+123456789', cta_message)).to eq 'message_id'
+      end
+
+      it 'keeps the text payload when the url is not http(s)' do
+        cta_message.update!(content_attributes: { whatsapp_cta_url: { display_text: 'Abrir', url: 'javascript:alert(1)' } })
+        stub_messages(
+          messaging_product: 'whatsapp',
+          context: nil,
+          to: '+123456789',
+          text: { body: 'Acompanhe seu pedido' },
+          type: 'text'
+        )
+
+        expect(service.send_message('+123456789', cta_message)).to eq 'message_id'
+      end
+
+      it 'still sends an attachment when the message also has a file' do
+        attachment = cta_message.attachments.new(account_id: cta_message.account_id, file_type: :image)
+        attachment.file.attach(io: Rails.root.join('spec/assets/avatar.png').open, filename: 'avatar.png', content_type: 'image/png')
+        attachment.save!
+
+        stub_request(:post, 'https://graph.facebook.com/v24.0/123456789/messages')
+          .with(
+            body: hash_including({
+                                   messaging_product: 'whatsapp',
+                                   to: '+123456789',
+                                   type: 'image',
+                                   image: WebMock::API.hash_including({ caption: cta_message.outgoing_content, id: 'uploaded_media_id' })
+                                 })
+          )
+          .to_return(status: 200, body: whatsapp_response.to_json, headers: response_headers)
+
+        expect(service.send_message('+123456789', cta_message)).to eq 'message_id'
+      end
+
+      it 'still sends an input_select interactive message' do
+        select_message = create(
+          :message,
+          message_type: :outgoing,
+          content: 'test',
+          inbox: whatsapp_channel.inbox,
+          content_type: 'input_select',
+          content_attributes: {
+            whatsapp_cta_url: { display_text: 'Abrir', url: cta_url },
+            items: [
+              { title: 'Burito', value: 'Burito' },
+              { title: 'Pasta', value: 'Pasta' },
+              { title: 'Sushi', value: 'Sushi' }
+            ]
+          }
+        )
+        stub_messages(
+          messaging_product: 'whatsapp', to: '+123456789',
+          interactive: {
+            type: 'button',
+            body: { text: 'test' },
+            action: '{"buttons":[{"type":"reply","reply":{"id":"Burito","title":"Burito"}},{"type":"reply",' \
+                    '"reply":{"id":"Pasta","title":"Pasta"}},{"type":"reply","reply":{"id":"Sushi","title":"Sushi"}}]}'
+          },
+          type: 'interactive'
+        )
+
+        expect(service.send_message('+123456789', select_message)).to eq 'message_id'
+      end
+    end
   end
 
   describe '#send_interactive message' do
@@ -322,6 +489,15 @@ describe Whatsapp::Providers::WhatsappCloudService do
 
         expect(service.send_template('+123456789', template_info, message)).to eq('message_id')
       end
+
+      it 'keeps the template payload when the message also has whatsapp_cta_url' do
+        message.update!(content_attributes: { whatsapp_cta_url: { display_text: 'Abrir', url: 'https://example.com' } })
+        stub_request(:post, 'https://graph.facebook.com/v13.0/123456789/messages')
+          .with(body: template_body.to_json)
+          .to_return(status: 200, body: whatsapp_response.to_json, headers: response_headers)
+
+        expect(service.send_template('+123456789', template_info, message)).to eq('message_id')
+      end
     end
   end
 
@@ -382,6 +558,36 @@ describe Whatsapp::Providers::WhatsappCloudService do
         .to_return(status: 200, body: whatsapp_response.to_json, headers: response_headers)
 
       expect(service.send_message(bsuid, interactive_message)).to eq 'message_id'
+    end
+
+    it 'sends a cta_url button via the recipient field instead of to' do
+      cta_message = create(
+        :message,
+        message_type: :outgoing,
+        content: 'Acompanhe seu pedido',
+        inbox: whatsapp_channel.inbox,
+        content_attributes: { whatsapp_cta_url: { display_text: 'Abrir', url: 'https://example.com/pedidos/1' } }
+      )
+      stub_request(:post, 'https://graph.facebook.com/v13.0/123456789/messages')
+        .with(
+          body: {
+            messaging_product: 'whatsapp',
+            recipient_type: 'individual',
+            recipient: bsuid,
+            type: 'interactive',
+            interactive: {
+              type: 'cta_url',
+              body: { text: 'Acompanhe seu pedido' },
+              action: {
+                name: 'cta_url',
+                parameters: { display_text: 'Abrir', url: 'https://example.com/pedidos/1' }
+              }
+            }
+          }.to_json
+        )
+        .to_return(status: 200, body: whatsapp_response.to_json, headers: response_headers)
+
+      expect(service.send_message(bsuid, cta_message)).to eq 'message_id'
     end
 
     it 'sends an attachment via the recipient field instead of to' do

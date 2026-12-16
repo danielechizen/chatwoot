@@ -126,19 +126,8 @@ class Whatsapp::Providers::WhatsappCloudService < Whatsapp::Providers::BaseServi
   end
 
   def send_text_message(phone_number, message)
-    response = HTTParty.post(
-      "#{phone_id_path}/messages",
-      headers: api_headers,
-      body: {
-        messaging_product: 'whatsapp',
-        context: whatsapp_reply_context(message),
-        **recipient_params(phone_number),
-        text: { body: message.outgoing_content },
-        type: 'text'
-      }.to_json
-    )
-
-    process_response(response, message)
+    delivery = Whatsapp::Providers::WhatsappCloudTextDelivery.new(whatsapp_channel: whatsapp_channel)
+    delivery.perform(phone_number, message)
   end
 
   def send_attachment_message(phone_number, message)
