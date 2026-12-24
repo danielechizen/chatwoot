@@ -12,6 +12,7 @@ import {
   getExtraSpaceToScroll,
   loadedEventConfig,
 } from './helpers/IframeEventHelper';
+import { shouldShowConversationThread } from './helpers/conversationRoute';
 import {
   ON_AGENT_MESSAGE_RECEIVED,
   ON_CAMPAIGN_MESSAGE_CLICK,
@@ -277,7 +278,10 @@ export default {
         if (message.event === 'config-set') {
           this.setLocale(message.locale);
           this.setBubbleLabel();
-          this.fetchOldConversations().then(() => this.setUnreadView());
+          this.fetchOldConversations().then(() => {
+            this.setUnreadView();
+            this.showConversationThreadIfReady();
+          });
           this.fetchAvailableAgents(websiteToken);
           this.setAppConfig(message);
           this.$store.dispatch('contacts/get');
@@ -330,18 +334,12 @@ export default {
           this.setColorScheme(message.darkMode);
         } else if (message.event === 'toggle-open') {
           this.$store.dispatch('appConfig/toggleWidgetOpen', message.isOpen);
+          this.showConversationThreadIfReady();
 
-          const shouldShowMessageView =
-            ['home'].includes(this.$route.name) &&
-            message.isOpen &&
-            this.messageCount;
           const shouldShowHomeView =
             !message.isOpen &&
             ['unread-messages', 'campaigns'].includes(this.$route.name);
 
-          if (shouldShowMessageView) {
-            this.router.replace({ name: 'messages' });
-          }
           if (shouldShowHomeView) {
             this.$store.dispatch('conversation/setUserLastSeen');
             this.unsetUnreadView();
@@ -364,6 +362,17 @@ export default {
     setCampaignReadData(snoozedTill) {
       if (snoozedTill) {
         this.campaignsSnoozedTill = Number(snoozedTill);
+      }
+    },
+    showConversationThreadIfReady() {
+      if (
+        shouldShowConversationThread({
+          routeName: this.$route.name,
+          isWidgetOpen: this.isWidgetOpen,
+          messageCount: this.messageCount,
+        })
+      ) {
+        this.router.replace({ name: 'messages' });
       }
     },
   },
