@@ -983,6 +983,12 @@ const menuItems = computed(() => {
           to: accountScopedRoute('security_settings_index'),
         },
         {
+          name: 'Settings Remote Access',
+          label: t('SIDEBAR.REMOTE_ACCESS'),
+          icon: 'i-lucide-monitor-up',
+          to: accountScopedRoute('rustdesk_settings_index'),
+        },
+        {
           name: 'Settings Billing',
           label: t('SIDEBAR.BILLING'),
           icon: 'i-lucide-credit-card',

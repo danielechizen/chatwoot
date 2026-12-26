@@ -2,11 +2,16 @@ root = File.expand_path('../..', __dir__)
 
 checks = [
   ['config/application.rb', 'custom/lib/custom.rb'],
+  ['config/application.rb', 'custom/app/models'],
   ['config/application.rb', 'custom/config/initializers/branding.rb'],
   ['config/initializers/01_inject_enterprise_edition_module.rb', 'respond_to?(:const_defined?)'],
   ['config/routes.rb', 'leaf'],
   ['config/routes.rb', 'resources :redirect_tokens, only: [:create]'],
   ['config/routes.rb', 'resource :redirect_token, only: [:create]'],
+  ['config/routes.rb', 'namespace :rustdesk'],
+  ['app/javascript/dashboard/components/widgets/conversation/ConversationHeader.vue', 'RustdeskRemoteAccessButton'],
+  ['app/javascript/dashboard/routes/dashboard/settings/settings.routes.js', 'rustdesk.routes'],
+  ['app/javascript/dashboard/components-next/sidebar/Sidebar.vue', 'rustdesk_settings_index'],
   ['config/initializers/cors.rb', '/api/v1/widget/redirect_token'],
   ['config/integration/apps.yml', 'leaf_admin'],
   ['app/javascript/dashboard/composables/useUISettings.js', 'leaf_customer'],

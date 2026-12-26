@@ -552,6 +552,10 @@ Rails.application.routes.draw do
           end
 
           resources :redirect_tokens, only: [:create]
+          namespace :rustdesk do
+            resource :settings, only: [:show, :update]
+            resource :session, only: [:show, :create]
+          end
           resources :upload, only: [:create]
         end
       end

@@ -53,7 +53,7 @@ module Chatwoot
     # Require the empty Custom module while this class loads, before
     # prepend_mod_with. const_defined?(name, false) does not trigger Zeitwerk,
     # so a missing namespace must be skipped. The lookup returns nil, not false.
-    %w[custom/app/controllers custom/app/services].each do |relative_path|
+    %w[custom/app/controllers custom/app/models custom/app/services].each do |relative_path|
       path = Rails.root.join(relative_path)
       config.eager_load_paths << path if path.exist?
     end
