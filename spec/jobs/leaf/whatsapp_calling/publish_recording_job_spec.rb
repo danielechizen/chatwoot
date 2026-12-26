@@ -1,0 +1,73 @@
+require 'rails_helper'
+
+RSpec.describe Leaf::WhatsappCalling::PublishRecordingJob do
+  let(:account) { create(:account) }
+  let(:channel) { create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false) }
+  let(:inbox) { channel.inbox }
+  let(:conversation) { create(:conversation, account: account, inbox: inbox) }
+  let(:recording_path) { Rails.root.join('tmp/leaf-call-recording.ogg') }
+
+  before do
+    FileUtils.mkdir_p(recording_path.dirname)
+    File.binwrite(recording_path, 'OggSfake')
+    LeafWhatsappCallingSetting.create!(
+      account: account,
+      enabled: true,
+      livekit_url: 'wss://livekit.example',
+      livekit_api_key: 'key',
+      livekit_api_secret: 'secret',
+      connector_url: 'http://connector.example',
+      connector_token: 'token',
+      recording_directory: recording_path.dirname.to_s
+    )
+  end
+
+  after do
+    FileUtils.rm_f(recording_path)
+  end
+
+  it 'attaches the recording as an audio message on the conversation' do
+    call = LeafWhatsappCall.create!(
+      account: account,
+      inbox: inbox,
+      conversation: conversation,
+      contact: conversation.contact,
+      provider_call_id: 'wacid.record',
+      direction: 'incoming',
+      status: 'completed',
+      room_name: 'leaf-call-recording',
+      recording_path: recording_path.to_s,
+      started_at: 1.minute.ago,
+      ended_at: Time.current
+    )
+
+    described_class.perform_now(call.id)
+
+    message = conversation.messages.order(:id).last
+    expect(conversation.messages.count).to eq(1)
+    expect(message.attachments.first.file_type).to eq('audio')
+  end
+
+  it 'retries when the egress file is not on disk yet' do
+    livekit = instance_double(Leaf::WhatsappCalling::LivekitClient, egress_file_path: nil)
+    allow(Leaf::WhatsappCalling::LivekitClient).to receive(:new).and_return(livekit)
+
+    call = LeafWhatsappCall.create!(
+      account: account,
+      inbox: inbox,
+      conversation: conversation,
+      contact: conversation.contact,
+      provider_call_id: 'wacid.pending',
+      direction: 'incoming',
+      status: 'completed',
+      room_name: 'leaf-call-pending',
+      egress_id: 'EG_pending',
+      recording_path: recording_path.dirname.join('missing.ogg').to_s,
+      started_at: 1.minute.ago,
+      ended_at: Time.current
+    )
+
+    expect { described_class.new.perform(call.id) }.to raise_error(Leaf::WhatsappCalling::PublishRecordingJob::RecordingNotReady)
+    expect(conversation.messages.count).to eq(0)
+  end
+end

@@ -4,7 +4,7 @@ Sync-friendly sidebar integration. The dashboard and the HTTP controller speak o
 
 ## Core files this fork touches
 
-- `config/application.rb` — eager-loads `custom/app/controllers`, `custom/app/services`, `custom/app/models`, `custom/app/policies`, `custom/app/presenters`, and `custom/app/listeners` when those directories exist, as separate Zeitwerk roots. It also adds `custom/db/migrate` and `custom/app/views`. While the application class loads, it requires `custom/lib/custom.rb` so `module Custom` exists before `prepend_mod_with`, then requires `custom/config/initializers/branding.rb` and `custom/config/initializers/kanban.rb`. That directory is not an autoload path. The require is the seam.
+- `config/application.rb` — eager-loads `custom/app/controllers`, `custom/app/services`, `custom/app/models`, `custom/app/policies`, `custom/app/presenters`, `custom/app/listeners`, and `custom/app/jobs` when those directories exist, as separate Zeitwerk roots. It also adds `custom/db/migrate` and `custom/app/views`. While the application class loads, it requires `custom/lib/custom.rb` so `module Custom` exists before `prepend_mod_with`, then requires `custom/config/initializers/branding.rb`, `custom/config/initializers/kanban.rb`, and `custom/config/initializers/whatsapp_calling.rb`. That directory is not an autoload path. The require is the seam.
 - `config/routes.rb` — Kanban API under `/api/v1/accounts/:account_id/kanban/`: boards, `boards/:id/steps`, `boards/:id/update_inboxes`, `boards/:id/update_agents`, tasks, `tasks/:id`, and `POST tasks/:id/move`.
 - `app/views/api/v1/conversations/partials/_conversation.json.jbuilder` — conversation payload includes `kanban_task`.
 - `app/javascript/dashboard/routes/dashboard/dashboard.routes.js` — Kanban board route.
@@ -51,7 +51,7 @@ The agent does not store the funnel. It calls this API with the administrator `A
 - `custom/lib/custom.rb` — empty `module Custom`, required at boot. Leaf code stays under `Leaf::`. The initializer must still return nil rather than false when a `Custom::` or `Enterprise::` constant is missing.
 - `custom/app/services/custom/branding.rb` — `Custom::Branding.apply!`
 - `custom/config/initializers/branding.rb` — applies branding once per process and prepends the plan reset hook
-- `custom/bin/check_seams.rb` — checks the fork seams after an upstream merge, including Kanban, Leaf boot, branding, redirect tokens, WhatsApp CTA delivery, the widget conversation thread, and RustDesk remote access
+- `custom/bin/check_seams.rb` — checks the fork seams after an upstream merge, including Kanban, Leaf boot, branding, redirect tokens, WhatsApp CTA delivery, the widget conversation thread, RustDesk remote access, and WhatsApp calling
 - `custom/config/initializers/kanban.rb` — prepends Kanban conversation payload, account associations, and ActionCable handlers
 - `custom/db/migrate/20261226030733_create_kanban_tables.rb` — boards, steps, and tasks
 - `custom/db/migrate/20261226030734_create_kanban_join_tables.rb` — inbox and agent bindings, conversation links
@@ -78,6 +78,21 @@ The agent does not store the funnel. It calls this API with the administrator `A
 - `app/javascript/dashboard/components-next/rustdesk/RustdeskRemoteAccessButton.vue`
 - `app/javascript/dashboard/routes/dashboard/settings/rustdesk/` — settings page
 - `db/migrate/20261226035002_create_rustdesk_remote_access.rb`
+
+## WhatsApp calling
+
+Native Chatwoot calling stays off. `channel_voice` and `calling_enabled` are not used. Custom code lives under `custom/`. LiveKit, Egress, and `leaf-whatsapp-connector` stay outside the Chatwoot image; see `deploy/whatsapp-calling` and `leaf-whatsapp-connector`. The Chatwoot image build ignores those directories.
+
+Core seams for this feature:
+
+- `config/routes.rb` — `namespace :leaf_whatsapp_calling`
+- `config/application.rb` — `custom/app/jobs` and the WhatsApp calling initializer
+- `app/javascript/dashboard/helper/actionCable.js` — `leaf.whatsapp_call.updated`
+- `app/javascript/dashboard/components/widgets/conversation/ConversationHeader.vue` — call button
+- `app/javascript/dashboard/routes/dashboard/Dashboard.vue` — incoming call host
+- `app/javascript/dashboard/routes/dashboard/settings/settings.routes.js` — settings route
+- `app/javascript/dashboard/components-next/sidebar/Sidebar.vue` — settings entry
+- `app/javascript/dashboard/i18n/locale/en/leafWhatsappCalling.json` and `config/locales/en.yml`
 
 `Leaf::Client.build` uses `Leaf::HttpAdapter` (`system_url` + `/api/v2`, header `x-auth-header`). TLS verification is off only for those Leaf requests. `Leaf::MockAdapter` stays in the repo and is not used for an enabled hook. `POST test` calls `GET /integrations/contracts?limit=1`. The controller requires an enabled `Integrations::Hook` with `app_id` `leaf_admin`.
 

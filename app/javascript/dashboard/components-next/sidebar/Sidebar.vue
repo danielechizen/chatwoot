@@ -1004,6 +1004,12 @@ const menuItems = computed(() => {
           to: accountScopedRoute('rustdesk_settings_index'),
         },
         {
+          name: 'Settings WhatsApp Calling',
+          label: t('LEAF_WHATSAPP_CALLING.SIDEBAR'),
+          icon: 'i-lucide-phone',
+          to: accountScopedRoute('whatsapp_calling_settings_index'),
+        },
+        {
           name: 'Settings Billing',
           label: t('SIDEBAR.BILLING'),
           icon: 'i-lucide-credit-card',

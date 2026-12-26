@@ -1,0 +1,47 @@
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  livekit:
+    image: livekit/livekit-server:v1.14.1
+    restart: unless-stopped
+    command: --config /etc/livekit.yaml
+    volumes:
+      - ./livekit.yaml:/etc/livekit.yaml:ro
+    ports:
+      - "7880:7880"
+      - "7881:7881"
+      - "50000-50100:50000-50100/udp"
+    depends_on:
+      - redis
+
+  egress:
+    image: livekit/egress:v1.15.0
+    restart: unless-stopped
+    volumes:
+      - ./egress.yaml:/etc/egress.yaml:ro
+      - recordings:/out
+    environment:
+      EGRESS_CONFIG_FILE: /etc/egress.yaml
+    depends_on:
+      - livekit
+      - redis
+
+  connector:
+    build: ../../leaf-whatsapp-connector
+    restart: unless-stopped
+    ports:
+      - "8090:8090"
+      - "40000-40100:40000-40100/udp"
+    environment:
+      CONNECTOR_TOKEN: ${CONNECTOR_TOKEN:-change-me-connector-token}
+      CONNECTOR_PUBLIC_IP: ${CONNECTOR_PUBLIC_IP:-}
+      LIVEKIT_URL: ws://livekit:7880
+      LIVEKIT_API_KEY: leafdevkey
+      LIVEKIT_API_SECRET: leafdevsecret_change_me_please_32b
+    depends_on:
+      - livekit
+
+volumes:
+  recordings:

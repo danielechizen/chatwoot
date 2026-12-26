@@ -24,6 +24,7 @@ const FloatingCallWidget = defineAsyncComponent(
 
 import CopilotLauncher from 'dashboard/components-next/copilot/CopilotLauncher.vue';
 import CopilotContainer from 'dashboard/components/copilot/CopilotContainer.vue';
+import LeafWhatsappCallHost from 'custom/whatsapp-calling/CallHost.vue';
 
 import MobileSidebarLauncher from 'dashboard/components-next/sidebar/MobileSidebarLauncher.vue';
 import { useCallsStore } from 'dashboard/stores/calls';
@@ -37,6 +38,7 @@ export default {
     UpgradePage,
     CopilotLauncher,
     CopilotContainer,
+    LeafWhatsappCallHost,
     FloatingCallWidget,
     MobileSidebarLauncher,
   },
@@ -156,6 +158,7 @@ export default {
       </UpgradePage>
       <template v-if="!showUpgradePage">
         <router-view />
+        <LeafWhatsappCallHost />
         <CopilotLauncher />
         <MobileSidebarLauncher
           :is-mobile-sidebar-open="isMobileSidebarOpen"

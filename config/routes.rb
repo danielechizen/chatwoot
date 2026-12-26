@@ -577,6 +577,21 @@ Rails.application.routes.draw do
             resource :session, only: [:show, :create]
             resource :client_setup, only: [:create]
           end
+          namespace :leaf_whatsapp_calling do
+            resource :settings, only: [:show, :update]
+            resources :calls, only: [:index, :create] do
+              member do
+                post :accept
+                post :reject
+                post :hangup
+                post :transfer
+                post :accept_transfer
+                post :supervise
+                get :token
+              end
+            end
+            get :inbox_status, to: 'calls#inbox_status'
+          end
           resources :upload, only: [:create]
         end
       end

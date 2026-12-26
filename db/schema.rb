@@ -1584,6 +1584,54 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_26_192215) do
     t.index ["title", "account_id"], name: "index_labels_on_title_and_account_id", unique: true
   end
 
+  create_table "leaf_whatsapp_calling_inboxes", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "inbox_id", null: false
+    t.boolean "enabled", default: false, null: false
+    t.boolean "recording_enabled", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_leaf_whatsapp_calling_inboxes_on_account_id"
+    t.index ["inbox_id"], name: "index_leaf_whatsapp_calling_inboxes_on_inbox_id", unique: true
+  end
+
+  create_table "leaf_whatsapp_calling_settings", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.boolean "enabled", default: false, null: false
+    t.string "livekit_url", default: "", null: false
+    t.string "livekit_api_key", default: "", null: false
+    t.text "livekit_api_secret"
+    t.string "connector_url", default: "", null: false
+    t.text "connector_token"
+    t.string "recording_directory", default: "", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_leaf_whatsapp_calling_settings_on_account_id", unique: true
+  end
+
+  create_table "leaf_whatsapp_calls", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "inbox_id", null: false
+    t.bigint "conversation_id", null: false
+    t.bigint "contact_id", null: false
+    t.bigint "agent_id"
+    t.bigint "transfer_to_agent_id"
+    t.string "provider_call_id", null: false
+    t.string "direction", null: false
+    t.string "status", null: false
+    t.string "room_name", null: false
+    t.string "egress_id"
+    t.string "recording_path"
+    t.datetime "started_at"
+    t.datetime "ended_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_leaf_whatsapp_calls_on_account_id"
+    t.index ["conversation_id"], name: "index_leaf_whatsapp_calls_on_conversation_id"
+    t.index ["inbox_id", "status"], name: "index_leaf_whatsapp_calls_on_inbox_id_and_status"
+    t.index ["provider_call_id"], name: "index_leaf_whatsapp_calls_on_provider_call_id", unique: true
+  end
+
   create_table "leaves", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "user_id", null: false
