@@ -70,6 +70,8 @@ module Chatwoot
     require kanban_initializer if kanban_initializer.exist?
     # Add enterprise views to the view paths
     config.paths['app/views'].unshift('enterprise/app/views')
+    custom_views = Rails.root.join('custom/app/views')
+    config.paths['app/views'].unshift(custom_views.to_s) if custom_views.exist?
 
     # Load enterprise initializers alongside standard initializers
     enterprise_initializers = Rails.root.join('enterprise/config/initializers')

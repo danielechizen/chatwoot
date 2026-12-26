@@ -21,6 +21,7 @@ const dialogRef = ref(null);
 const remoteId = ref('');
 const password = ref('');
 const isSubmitting = ref(false);
+const isSendingSetup = ref(false);
 const configured = ref(true);
 
 const conversationId = computed(() => props.chat?.id);
@@ -43,6 +44,31 @@ const openDialog = async () => {
 
 const closeDialog = () => {
   resetForm();
+};
+
+const sendClientSetup = async () => {
+  if (!configured.value) {
+    useAlert(t('CONVERSATION.HEADER.RUSTDESK.NOT_CONFIGURED'));
+    return;
+  }
+
+  isSendingSetup.value = true;
+  try {
+    await RustdeskAPI.sendClientSetup(conversationId.value);
+    await store.dispatch('syncActiveConversationMessages', {
+      conversationId: conversationId.value,
+    });
+    useAlert(t('CONVERSATION.HEADER.RUSTDESK.SETUP_SENT'));
+  } catch (error) {
+    const code = error?.response?.data?.error;
+    if (code === 'not_configured') {
+      useAlert(t('CONVERSATION.HEADER.RUSTDESK.NOT_CONFIGURED'));
+    } else {
+      useAlert(t('CONVERSATION.HEADER.RUSTDESK.SETUP_FAILED'));
+    }
+  } finally {
+    isSendingSetup.value = false;
+  }
 };
 
 const submitSession = async () => {
@@ -108,7 +134,7 @@ const submitSession = async () => {
       :title="t('CONVERSATION.HEADER.RUSTDESK.TITLE')"
       :description="t('CONVERSATION.HEADER.RUSTDESK.DESCRIPTION')"
       :confirm-button-label="t('CONVERSATION.HEADER.RUSTDESK.CONFIRM')"
-      :disable-confirm-button="isSubmitting || !configured"
+      :disable-confirm-button="isSubmitting || isSendingSetup || !configured"
       :is-loading="isSubmitting"
       @confirm="submitSession"
       @close="closeDialog"
@@ -117,6 +143,17 @@ const submitSession = async () => {
         <p v-if="!configured" class="mb-0 text-sm text-n-slate-11">
           {{ t('CONVERSATION.HEADER.RUSTDESK.NOT_CONFIGURED') }}
         </p>
+        <div>
+          <Button
+            type="button"
+            slate
+            faded
+            :label="t('CONVERSATION.HEADER.RUSTDESK.SEND_SETUP')"
+            :is-loading="isSendingSetup"
+            :disabled="!configured || isSubmitting"
+            @click="sendClientSetup"
+          />
+        </div>
         <Input
           v-model="remoteId"
           :label="t('CONVERSATION.HEADER.RUSTDESK.REMOTE_ID')"

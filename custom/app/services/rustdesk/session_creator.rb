@@ -21,10 +21,13 @@ class Rustdesk::SessionCreator
     return failure('invalid_remote_id') unless @remote_id.match?(REMOTE_ID_FORMAT)
     return failure('invalid_password') if @password.blank? || @password.length > 128
 
+    setup_url = Rustdesk::ClientSetupUrl.for(@account)
+    return failure('missing_frontend_url') if setup_url.blank?
+
     session = nil
     ActiveRecord::Base.transaction do
       session = create_session(setting)
-      write_subscriber_message(setting, session)
+      write_subscriber_message(setting, session, setup_url)
       write_private_note(session)
     end
     Result.new(session: session)
@@ -42,12 +45,11 @@ class Rustdesk::SessionCreator
     )
   end
 
-  def write_subscriber_message(setting, session)
+  def write_subscriber_message(_setting, session, setup_url)
     content = I18n.t(
       'rustdesk.subscriber_message',
       remote_id: session.remote_id,
-      hbbs_host: setting.hbbs_host,
-      public_key: setting.public_key,
+      setup_url: setup_url,
       expires_at: formatted_expiry(session)
     )
     Messages::MessageBuilder.new(@user, @conversation, { content: content, private: false, message_type: 'outgoing' }).perform

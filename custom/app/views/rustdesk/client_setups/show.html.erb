@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><%= t('rustdesk.setup_page.title') %></title>
+  </head>
+  <body>
+    <h1><%= t('rustdesk.setup_page.title') %></h1>
+    <p><%= t('rustdesk.setup_page.intro') %></p>
+    <ul>
+      <li>
+        <a href="<%= rustdesk_client_setup_script_path(token: params[:token], platform: 'windows.ps1') %>">
+          <%= t('rustdesk.setup_page.windows') %>
+        </a>
+      </li>
+      <li>
+        <a href="<%= rustdesk_client_setup_script_path(token: params[:token], platform: 'linux.sh') %>">
+          <%= t('rustdesk.setup_page.linux') %>
+        </a>
+      </li>
+      <li>
+        <a href="<%= rustdesk_client_setup_script_path(token: params[:token], platform: 'macos.sh') %>">
+          <%= t('rustdesk.setup_page.macos') %>
+        </a>
+      </li>
+    </ul>
+    <p><%= t('rustdesk.setup_page.after') %></p>
+  </body>
+</html>

@@ -18,14 +18,16 @@ RSpec.describe 'RustDesk remote access sessions', type: :request do
   end
 
   def start_remote_session(request_headers = admin_headers)
-    post "/api/v1/accounts/#{account.id}/rustdesk/session",
-         params: {
-           conversation_id: conversation.display_id.to_s,
-           remote_id: '123456789',
-           password: session_password
-         },
-         headers: request_headers,
-         as: :json
+    with_modified_env(FRONTEND_URL: 'https://app.example.com') do
+      post "/api/v1/accounts/#{account.id}/rustdesk/session",
+           params: {
+             conversation_id: conversation.display_id.to_s,
+             remote_id: '123456789',
+             password: session_password
+           },
+           headers: request_headers,
+           as: :json
+    end
   end
 
   describe 'POST /api/v1/accounts/:account_id/rustdesk/session' do
@@ -65,10 +67,9 @@ RSpec.describe 'RustDesk remote access sessions', type: :request do
       private_note = conversation.messages.outgoing.where(private: true).last
 
       expect(public_message.content).to include('123456789')
-      expect(public_message.content).to include('rustdesk.example.com')
-      expect(public_message.content).not_to include(session_password)
-      expect(private_note.content).to include(session_password)
-      expect(private_note.content).to include('123456789')
+      expect(public_message.content).to include('https://app.example.com/rustdesk/setup/')
+      expect(public_message.content).not_to include('rustdesk.example.com', 'public-key-value', session_password)
+      expect(private_note.content).to include(session_password, '123456789')
       expect(private_note.private).to be(true)
     end
 

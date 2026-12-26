@@ -6,6 +6,7 @@ vi.mock('dashboard/api/rustdesk', () => ({
   default: {
     getSettings: vi.fn(),
     createSession: vi.fn(),
+    sendClientSetup: vi.fn(),
   },
 }));
 
@@ -62,6 +63,28 @@ describe('RustdeskRemoteAccessButton', () => {
       '123456789',
       'one-time-secret'
     );
+    expect(dispatch).toHaveBeenCalledWith('syncActiveConversationMessages', {
+      conversationId: 7,
+    });
+  });
+
+  it('sends the generated client setup link to the subscriber', async () => {
+    RustdeskAPI.sendClientSetup.mockResolvedValue({
+      data: { setup_url: 'https://app.example.com/rustdesk/setup/token' },
+    });
+    const wrapper = mountButton();
+    await wrapper.find('button').trigger('click');
+    await flushPromises();
+
+    const setupButton = wrapper
+      .findAll('button')
+      .find(button =>
+        button.text().includes('CONVERSATION.HEADER.RUSTDESK.SEND_SETUP')
+      );
+    await setupButton.trigger('click');
+    await flushPromises();
+
+    expect(RustdeskAPI.sendClientSetup).toHaveBeenCalledWith(7);
     expect(dispatch).toHaveBeenCalledWith('syncActiveConversationMessages', {
       conversationId: 7,
     });
