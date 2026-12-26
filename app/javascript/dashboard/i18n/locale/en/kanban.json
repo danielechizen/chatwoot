@@ -1,0 +1,41 @@
+{
+  "KANBAN": {
+    "TITLE": "Kanban",
+    "EMPTY": "Create a board in Settings → Integrations → Kanban.",
+    "DISABLED": "Kanban is off. Turn it on in Settings → Integrations.",
+    "LOAD_ERROR": "Could not load the Kanban board.",
+    "SAVE_ERROR": "Could not save the Kanban change.",
+    "MOVE_ERROR": "Could not move the card.",
+    "BOARD_NAME": "Board name",
+    "CREATE_BOARD": "Create board",
+    "STEP_NAME": "Step name",
+    "CREATE_STEP": "Add step",
+    "TASK_TITLE": "Card title",
+    "TASK_VALUE": "Value",
+    "CREATE_TASK": "Add card",
+    "ADD_TASK": "+ Task",
+    "SIDEBAR": {
+      "EMPTY": "This conversation is not on a Kanban board.",
+      "BOARD": "Board",
+      "CARD": "Card",
+      "STEP": "Step",
+      "LOAD_ERROR": "Could not load the Kanban card.",
+      "MOVE_ERROR": "Could not move the Kanban card."
+    },
+    "SETTINGS": {
+      "TITLE": "Kanban",
+      "DESCRIPTION": "Turn the board on and configure stages, colors, inboxes, and who can see each board.",
+      "ENABLE": "Enable Kanban",
+      "ENABLE_HELP": "The board stays off until Kanban is enabled.",
+      "BOARDS": "Boards",
+      "STAGES": "Stages and colors",
+      "STAGE_COLOR": "Stage color",
+      "INBOXES": "Inboxes",
+      "AGENTS": "Who can see this board",
+      "AGENTS_HELP": "Leave every agent unchecked to let the whole team see the board.",
+      "SAVE": "Save",
+      "SAVED": "Kanban settings saved.",
+      "SAVE_ERROR": "Could not save the Kanban settings."
+    }
+  }
+}

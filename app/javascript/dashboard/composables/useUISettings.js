@@ -3,9 +3,11 @@ import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import wootConstants from 'dashboard/constants/globals';
 
 const LEAF_SIDEBAR_ITEM = 'leaf_customer';
+const KANBAN_SIDEBAR_ITEM = 'kanban_step';
 
 export const DEFAULT_CONVERSATION_SIDEBAR_ITEMS_ORDER = Object.freeze([
   { name: LEAF_SIDEBAR_ITEM },
+  { name: KANBAN_SIDEBAR_ITEM },
   { name: 'conversation_actions' },
   { name: 'macros' },
   { name: 'conversation_info' },
@@ -54,6 +56,14 @@ const useConversationSidebarItemsOrder = uiSettings => {
 
       if (item.name === LEAF_SIDEBAR_ITEM) {
         itemsOrderCopy.unshift(item);
+        return;
+      }
+
+      if (item.name === KANBAN_SIDEBAR_ITEM) {
+        const leafIndex = itemsOrderCopy.findIndex(
+          orderItem => orderItem.name === LEAF_SIDEBAR_ITEM
+        );
+        itemsOrderCopy.splice(leafIndex + 1, 0, item);
         return;
       }
 

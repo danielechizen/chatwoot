@@ -53,14 +53,21 @@ module Chatwoot
     # Require the empty Custom module while this class loads, before
     # prepend_mod_with. const_defined?(name, false) does not trigger Zeitwerk,
     # so a missing namespace must be skipped. The lookup returns nil, not false.
-    %w[custom/app/controllers custom/app/models custom/app/services].each do |relative_path|
+    %w[
+      custom/app/controllers custom/app/services custom/app/models
+      custom/app/policies custom/app/presenters custom/app/listeners
+    ].each do |relative_path|
       path = Rails.root.join(relative_path)
       config.eager_load_paths << path if path.exist?
     end
+    custom_migrations = Rails.root.join('custom/db/migrate')
+    config.paths['db/migrate'] << custom_migrations.to_s if custom_migrations.exist?
     custom_namespace = Rails.root.join('custom/lib/custom.rb')
     require custom_namespace if custom_namespace.exist?
     branding_initializer = Rails.root.join('custom/config/initializers/branding.rb')
     require branding_initializer if branding_initializer.exist?
+    kanban_initializer = Rails.root.join('custom/config/initializers/kanban.rb')
+    require kanban_initializer if kanban_initializer.exist?
     # Add enterprise views to the view paths
     config.paths['app/views'].unshift('enterprise/app/views')
 

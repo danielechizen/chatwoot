@@ -548,6 +548,7 @@
       "LINEAR_ISSUES": "Linked Linear Issues",
       "SHOPIFY_ORDERS": "Shopify Orders",
       "LEAF_CUSTOMER": "Leaf Admin",
+      "KANBAN_STEP": "Kanban",
       "SHARED_FILES": "Attachments"
     },
     "SHARED_FILES": {

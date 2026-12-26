@@ -32,6 +32,7 @@ vi.mock('../Linear.vue', () => ({ default: {} }));
 vi.mock('../Notion.vue', () => ({ default: {} }));
 vi.mock('../Shopify.vue', () => ({ default: {} }));
 vi.mock('../GoogleTranslate.vue', () => ({ default: {} }));
+vi.mock('custom/kanban/SettingsView.vue', () => ({ default: {} }));
 
 describe('integration settings routes', () => {
   beforeEach(() => {
