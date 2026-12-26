@@ -55,6 +55,7 @@ RSpec.describe 'RustDesk remote access sessions', type: :request do
 
       session_payload = response.parsed_body['session']
       expect(session_payload).not_to have_key('password')
+      expect(session_payload['open_mode']).to eq('local')
       expect(session_payload['connect_url']).to eq(
         'rustdesk://connection/new/123456789@rustdesk.example.com?key=public-key-value&password=one-time-secret'
       )
@@ -65,6 +66,18 @@ RSpec.describe 'RustDesk remote access sessions', type: :request do
 
       expect(response.parsed_body['session'].keys).not_to include('password', 'connect_url')
       expect(response.body).not_to include(session_password)
+    end
+
+    it 'returns a web client URL when remote access opens in a new tab' do
+      configure_rustdesk
+      Rustdesk::Setting.find_by!(account_id: account.id).update!(open_mode: 'web')
+
+      start_remote_session
+
+      expect(response.parsed_body['session']['open_mode']).to eq('web')
+      expect(response.parsed_body['session']['connect_url']).to eq(
+        'https://rustdesk.com/web/#/123456789@rustdesk.example.com?key=public-key-value&password=one-time-secret'
+      )
     end
 
     it 'asks the subscriber to accept the connection and keeps the password in a private note' do

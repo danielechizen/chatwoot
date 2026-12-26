@@ -11,7 +11,8 @@ RSpec.describe 'RustDesk remote access settings', type: :request do
             params: {
               hbbs_host: 'rustdesk.example.com',
               public_key: 'public-key-value',
-              session_expiry_minutes: 20
+              session_expiry_minutes: 20,
+              open_mode: 'web'
             },
             headers: { api_access_token: admin.access_token.token },
             as: :json
@@ -21,6 +22,7 @@ RSpec.describe 'RustDesk remote access settings', type: :request do
       expect(setting.hbbs_host).to eq('rustdesk.example.com')
       expect(setting.public_key).to eq('public-key-value')
       expect(setting.session_expiry_minutes).to eq(20)
+      expect(setting.open_mode).to eq('web')
       expect(response.parsed_body['configured']).to be(true)
     end
 
@@ -52,7 +54,7 @@ RSpec.describe 'RustDesk remote access settings', type: :request do
           headers: { api_access_token: agent.access_token.token }
 
       expect(response).to have_http_status(:ok)
-      expect(response.parsed_body).to eq('configured' => true)
+      expect(response.parsed_body).to eq('configured' => true, 'open_mode' => 'local')
       expect(response.body).not_to include('public-key-value')
     end
 

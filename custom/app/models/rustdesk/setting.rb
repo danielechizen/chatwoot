@@ -4,6 +4,8 @@ class Rustdesk::Setting < ApplicationRecord
   DEFAULT_EXPIRY_MINUTES = 30
   MIN_EXPIRY_MINUTES = 5
   MAX_EXPIRY_MINUTES = 480
+  OPEN_MODES = %w[local web].freeze
+  DEFAULT_OPEN_MODE = 'local'.freeze
 
   belongs_to :account
 
@@ -19,8 +21,13 @@ class Rustdesk::Setting < ApplicationRecord
               greater_than_or_equal_to: MIN_EXPIRY_MINUTES,
               less_than_or_equal_to: MAX_EXPIRY_MINUTES
             }
+  validates :open_mode, inclusion: { in: OPEN_MODES }
 
   def configured?
     hbbs_host.present? && public_key.present? && session_expiry_minutes.present?
+  end
+
+  def web_client?
+    open_mode == 'web'
   end
 end
