@@ -81,14 +81,19 @@ const applyCall = async payload => {
 };
 
 const joinRoom = async data => {
-  await connectLivekitRoom({
-    url: data.livekit_url,
-    token: data.token,
-    publish: data.can_publish,
-  });
-  supervising.value = data.call?.agent_id !== currentUserId.value;
-  activeCall.value = data.call;
-  incomingCall.value = null;
+  try {
+    await connectLivekitRoom({
+      url: data.livekit_url,
+      token: data.token,
+      publish: data.can_publish,
+    });
+    supervising.value = data.call?.agent_id !== currentUserId.value;
+    activeCall.value = data.call;
+    incomingCall.value = null;
+  } catch (error) {
+    await disconnectLivekitRoom();
+    useAlert(t('LEAF_WHATSAPP_CALLING.MEDIA_FAILED'));
+  }
 };
 
 const acceptIncoming = async () => {

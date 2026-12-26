@@ -27,9 +27,14 @@ class Leaf::WhatsappCalling::OutboundStarter
 
   def ensure_permission!(inbox, wa_id)
     permission = graph_for_inbox(inbox).call_permission(wa_id)
+    raise Leaf::WhatsappCalling::SessionService::Error, 'permission_check_failed' if permission.blank?
     return if start_call_allowed?(permission)
 
-    graph_for_inbox(inbox).send_permission_request(wa_id, I18n.t('leaf_whatsapp_calling.permission_request'))
+    raise Leaf::WhatsappCalling::SessionService::Error, 'permission_pending' unless permission_request_allowed?(permission)
+
+    sent = graph_for_inbox(inbox).send_permission_request(wa_id, I18n.t('leaf_whatsapp_calling.permission_request'))
+    raise Leaf::WhatsappCalling::SessionService::Error, 'permission_request_failed' if sent.blank?
+
     raise Leaf::WhatsappCalling::SessionService::Error, 'permission_required'
   end
 
@@ -72,11 +77,17 @@ class Leaf::WhatsappCalling::OutboundStarter
   end
 
   def start_call_allowed?(permission)
-    return false if permission.blank?
+    action_allowed?(permission, 'start_call')
+  end
 
+  def permission_request_allowed?(permission)
+    action_allowed?(permission, 'send_call_permission_request')
+  end
+
+  def action_allowed?(permission, name)
     actions = Array(permission['actions'] || permission[:actions])
-    start_action = actions.find { |action| action_name(action) == 'start_call' }
-    start_action.present? && can_perform?(start_action)
+    action = actions.find { |item| action_name(item) == name }
+    action.present? && can_perform?(action)
   end
 
   def action_name(action)

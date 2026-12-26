@@ -2,8 +2,11 @@ class Api::V1::Accounts::LeafWhatsappCalling::CallsController < Api::V1::Account
   before_action :set_call, except: [:index, :create, :inbox_status]
 
   def index
-    calls = LeafWhatsappCall.where(account_id: Current.account.id).open_calls
+    calls = visible_calls
+    calls = calls.open_calls unless history_request?
     calls = calls.where(conversation_id: params[:conversation_id]) if params[:conversation_id].present?
+    calls = calls.includes(:contact, :inbox, :agent, :conversation).order(created_at: :desc)
+    calls = calls.limit(50) if history_request?
     render json: calls.map { |call| Leaf::WhatsappCalling::Payload.call(call) }
   end
 
@@ -69,6 +72,17 @@ class Api::V1::Accounts::LeafWhatsappCalling::CallsController < Api::V1::Account
 
   def set_call
     @call = LeafWhatsappCall.find_by!(id: params[:id], account_id: Current.account.id)
+  end
+
+  def visible_calls
+    calls = LeafWhatsappCall.where(account_id: Current.account.id)
+    return calls if Current.account_user.administrator?
+
+    calls.where(inbox_id: Current.user.inboxes.where(account_id: Current.account.id).select(:id))
+  end
+
+  def history_request?
+    ActiveModel::Type::Boolean.new.cast(params[:history])
   end
 
   def service

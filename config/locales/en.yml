@@ -1335,6 +1335,8 @@ en:
       missing: 'This setup link is not available.'
   leaf_whatsapp_calling:
     permission_request: 'Please allow calls from this number so we can call you on WhatsApp.'
+    permission_accepted: 'The contact allowed WhatsApp calls. Place the call again to start.'
+    permission_rejected: 'The contact declined WhatsApp calls.'
     recording_caption: 'WhatsApp call (%{direction}), %{duration}, agent %{agent}.'
     recording_failed: 'The WhatsApp call recording could not be attached.'
     unknown_agent: 'unknown'

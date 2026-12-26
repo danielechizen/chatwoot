@@ -11,6 +11,7 @@ import campaignsRoutes from './campaigns/campaigns.routes';
 import { routes as captainRoutes } from './captain/captain.routes';
 import { routes as copilotRoutes } from './copilot/routes';
 import { routes as kanbanRoutes } from 'custom/kanban/routes';
+import { routes as leafWhatsappCallRoutes } from 'custom/whatsapp-calling/calls.routes';
 import AppContainer from './Dashboard.vue';
 import Suspended from './suspended/Index.vue';
 import NoAccounts from './noAccounts/Index.vue';
@@ -34,6 +35,7 @@ export default {
         ...inboxRoutes,
         ...conversation.routes,
         ...kanbanRoutes,
+        ...leafWhatsappCallRoutes,
         ...settings.routes,
         ...callRoutes,
         ...contactRoutes,

@@ -18,6 +18,8 @@ checks = [
   ['app/javascript/dashboard/routes/dashboard/Dashboard.vue', 'LeafWhatsappCallHost'],
   ['app/javascript/dashboard/routes/dashboard/settings/settings.routes.js', 'whatsappCalling.routes'],
   ['app/javascript/dashboard/components-next/sidebar/Sidebar.vue', 'whatsapp_calling_settings_index'],
+  ['app/javascript/dashboard/components-next/sidebar/Sidebar.vue', 'leaf_whatsapp_calls_index'],
+  ['app/javascript/dashboard/routes/dashboard/dashboard.routes.js', 'leafWhatsappCallRoutes'],
   ['app/views/api/v1/conversations/partials/_conversation.json.jbuilder', 'kanban_task'],
   ['app/javascript/dashboard/routes/dashboard/dashboard.routes.js', 'kanbanRoutes'],
   ['app/javascript/dashboard/components-next/sidebar/Sidebar.vue', 'kanban_board'],

@@ -48,6 +48,12 @@ const startCall = async () => {
     const code = error?.response?.data?.error;
     if (code === 'permission_required') {
       useAlert(t('LEAF_WHATSAPP_CALLING.PERMISSION_REQUESTED'));
+    } else if (code === 'permission_pending') {
+      useAlert(t('LEAF_WHATSAPP_CALLING.PERMISSION_PENDING'));
+    } else if (code === 'permission_request_failed') {
+      useAlert(t('LEAF_WHATSAPP_CALLING.PERMISSION_REQUEST_FAILED'));
+    } else if (code === 'permission_check_failed') {
+      useAlert(t('LEAF_WHATSAPP_CALLING.PERMISSION_CHECK_FAILED'));
     } else {
       useAlert(t('LEAF_WHATSAPP_CALLING.START_FAILED'));
     }
