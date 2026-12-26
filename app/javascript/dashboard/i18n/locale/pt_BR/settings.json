@@ -432,6 +432,7 @@
     },
     "DOCS": "Ler documentos",
     "SECURITY": "Segurança",
+    "REMOTE_ACCESS": "Acesso remoto",
     "CAPTAIN_AI": "Captain",
     "CONVERSATION_WORKFLOW": "Fluxo de Conversa",
     "COPILOT": "Copilot"

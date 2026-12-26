@@ -1276,3 +1276,16 @@ pt_BR:
         failure: 'Não foi possível desconectar a conexão de %{name}.'
         success_unnamed: 'Desconexão solicitada para a conexão.'
         failure_unnamed: 'Não foi possível desconectar a conexão.'
+  rustdesk:
+    expiry_format: '%d/%m/%Y %H:%M'
+    subscriber_message: 'O suporte vai acessar este computador pelo RustDesk. Deixe o RustDesk aberto e aceite a conexão. Se o RustDesk ainda não estiver instalado, execute o script do seu sistema. A configuração do servidor já está no script: %{setup_url}. Esta sessão fica disponível até %{expires_at}.'
+    client_setup_message: 'Execute o script de instalação do RustDesk para o seu sistema. A configuração do servidor já está no script. Windows: %{windows_url} Linux: %{linux_url} macOS: %{macos_url} Quando o RustDesk abrir, envie ao atendente o ID e a senha de uso único que aparecem no cliente.'
+    private_note: 'Sessão de acesso remoto. ID do computador do assinante: %{remote_id}. Senha de uso único: %{password}. Disponível até: %{expires_at}.'
+    setup_page:
+      title: 'Instalar o RustDesk'
+      intro: 'Execute o script do seu sistema. A configuração do servidor já está no script. Ele instala o RustDesk e aplica essa configuração.'
+      windows: 'Windows PowerShell, execute como Administrador'
+      linux: 'Linux, execute como root'
+      macos: 'macOS'
+      after: 'Quando o RustDesk abrir, envie o ID e a senha de uso único ao atendente. Não envie uma senha permanente.'
+      missing: 'Este link de instalação não está disponível.'

@@ -22,7 +22,7 @@ class Api::V1::Accounts::Rustdesk::SessionsController < Api::V1::Accounts::BaseC
     ).perform
 
     if result.success?
-      render json: { session: session_payload(result.session) }
+      render json: { session: session_payload(result.session).merge(connect_url: result.connect_url) }
     else
       render json: { error: result.error }, status: :unprocessable_entity
     end

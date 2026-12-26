@@ -1321,9 +1321,10 @@ en:
         success_unnamed: 'Disconnect requested for the connection.'
         failure_unnamed: 'Could not disconnect the connection.'
   rustdesk:
-    subscriber_message: 'Please open the RustDesk client. Remote ID: %{remote_id}. If RustDesk is not installed yet, run the setup script for your system. The server configuration is already in the script: %{setup_url}. This session expires at %{expires_at}.'
-    client_setup_message: 'Run the unattended RustDesk setup script for your system. The server configuration is already in the script. Windows: %{windows_url} Linux: %{linux_url} macOS: %{macos_url} After RustDesk opens, send the ID and the one-time password shown in the client.'
-    private_note: 'Remote access session. Remote ID: %{remote_id}. Password: %{password}. Expires at: %{expires_at}.'
+    expiry_format: '%Y-%m-%d %H:%M %Z'
+    subscriber_message: 'Support will access this computer through RustDesk. Keep RustDesk open and accept the connection. If RustDesk is not installed yet, run the setup script for your system. The server configuration is already in the script: %{setup_url}. This session is available until %{expires_at}.'
+    client_setup_message: 'Run the unattended RustDesk setup script for your system. The server configuration is already in the script. Windows: %{windows_url} Linux: %{linux_url} macOS: %{macos_url} When RustDesk opens, send the agent the ID and the one-time password shown in the client.'
+    private_note: 'Remote access session. Subscriber computer ID: %{remote_id}. One-time password: %{password}. Available until: %{expires_at}.'
     setup_page:
       title: 'Install RustDesk'
       intro: 'Run the script for your system. The server configuration is already in the script. It installs RustDesk and applies that configuration.'

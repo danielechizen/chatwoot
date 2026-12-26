@@ -2,7 +2,7 @@
 
 Chatwoot starts a support session from the conversation. The subscriber uses the native RustDesk client against a self-hosted `hbbs`/`hbbr` pair. The official RustDesk download does not know that server. Chatwoot generates an unattended setup script from the ID server host and public key stored for the account, then sends the subscriber a setup link.
 
-Self-hosted RustDesk has no API that creates a one-time session. The agent still reads the remote ID and the one-time password from the subscriber client. The password is stored only in a private note.
+Self-hosted RustDesk has no API that creates a one-time session. The agent asks the subscriber for the ID and the one-time password shown on the subscriber screen, then Chatwoot opens that connection in RustDesk on the agent computer. The subscriber is asked to keep RustDesk open and accept the connection.
 
 ## Run the server with Docker
 
@@ -83,13 +83,17 @@ The agent machine also needs a client pointed at the same server. The administra
 ## Start a session
 
 1. The subscriber client is already using this server.
-2. The agent opens Remote access, enters the remote ID and the one-time password, and starts the session.
-3. The subscriber receives the remote ID and the setup script link. The script already contains the server configuration.
-4. The password is written only in a private note.
-5. The session expires after the configured minutes.
+2. The agent opens Remote access and asks the subscriber for the ID and the one-time password shown on the subscriber screen.
+3. The agent enters those values and clicks Connect.
+4. Chatwoot opens RustDesk on the agent computer with a `rustdesk://` connection URL for that ID, this ID server, and the one-time password.
+5. The subscriber receives a message asking them to keep RustDesk open and accept the connection. The message does not repeat the subscriber ID.
+6. The password is written in a private note for the agent. The session expires after the configured minutes.
+
+The agent computer needs RustDesk installed and pointed at the same server. The administrator can open the setup link from Settings → Remote access.
 
 ## What this does not do
 
 - It does not call a RustDesk API to mint a session. That API does not exist on `hbbs`/`hbbr`.
 - It does not ship a branded or preconfigured RustDesk build. Custom client generation is a Pro feature.
 - It does not put the session password in the subscriber message or in the setup script.
+- It does not embed a remote desktop viewer inside Chatwoot. The agent connects from the RustDesk client on the agent computer.

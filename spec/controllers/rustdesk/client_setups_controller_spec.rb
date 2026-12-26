@@ -21,6 +21,18 @@ RSpec.describe 'RustDesk client setup', type: :request do
     expect(response.body).to include('windows.ps1')
     expect(response.body).to include('linux.sh')
     expect(response.body).to include('macos.sh')
+    expect(response.body).to include('Install RustDesk')
+  end
+
+  it 'shows the setup page in the account locale' do
+    setting
+    account.update!(locale: 'pt_BR')
+
+    get "/rustdesk/setup/#{token}"
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include('Instalar o RustDesk')
+    expect(response.body).to include('lang="pt_BR"')
   end
 
   it 'serves a generated script with the saved host and public key' do
