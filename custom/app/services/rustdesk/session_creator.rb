@@ -45,13 +45,11 @@ class Rustdesk::SessionCreator
     )
   end
 
-  def write_subscriber_message(setting, session, setup_url)
+  def write_subscriber_message(_setting, session, setup_url)
     content = I18n.t(
       'rustdesk.subscriber_message',
       remote_id: session.remote_id,
       setup_url: setup_url,
-      hbbs_host: setting.hbbs_host,
-      public_key: setting.public_key,
       expires_at: formatted_expiry(session)
     )
     Messages::MessageBuilder.new(@user, @conversation, { content: content, private: false, message_type: 'outgoing' }).perform

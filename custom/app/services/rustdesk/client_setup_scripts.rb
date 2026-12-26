@@ -1,12 +1,12 @@
 class Rustdesk::ClientSetupScripts
   def initialize(setting)
-    @config = Rustdesk::ClientConfig.new(setting).plaintext
+    @config = Rustdesk::ClientConfig.new(setting).encoded
   end
 
   def windows
     <<~POWERSHELL
       $ErrorActionPreference = 'Stop'
-      $rustdeskConfig = #{powershell_quote(@config)}
+      $rustdesk_cfg = #{powershell_quote(@config)}
 
       if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
         Start-Process powershell -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
@@ -30,7 +30,7 @@ class Rustdesk::ClientSetupScripts
         throw 'RustDesk was not installed.'
       }
 
-      & $rustdesk --config $rustdeskConfig
+      & $rustdesk --config $rustdesk_cfg
       $rustdeskId = & $rustdesk --get-id
       Write-Output 'RustDesk is installed and pointed at the support server.'
       Write-Output "RustDesk ID: $rustdeskId"
@@ -48,7 +48,7 @@ class Rustdesk::ClientSetupScripts
         exit 1
       fi
 
-      rustdesk_config=#{bash_quote(@config)}
+      rustdesk_cfg=#{bash_quote(@config)}
       api_json=$(curl -fsSL -H 'User-Agent: LeafAgent-RustDesk-Setup' https://api.github.com/repos/rustdesk/rustdesk/releases/latest)
       arch=$(uname -m)
       if [[ "$arch" == "aarch64" || "$arch" == "arm64" ]]; then
@@ -72,7 +72,7 @@ class Rustdesk::ClientSetupScripts
         exit 1
       fi
 
-      rustdesk --config "$rustdesk_config"
+      rustdesk --config "$rustdesk_cfg"
       systemctl restart rustdesk || true
       rustdesk_id=$(rustdesk --get-id)
       echo "RustDesk is installed and pointed at the support server."
@@ -90,7 +90,7 @@ class Rustdesk::ClientSetupScripts
         exec sudo bash "$0" "$@"
       fi
 
-      rustdesk_config=#{bash_quote(@config)}
+      rustdesk_cfg=#{bash_quote(@config)}
       api_json=$(curl -fsSL -H 'User-Agent: LeafAgent-RustDesk-Setup' https://api.github.com/repos/rustdesk/rustdesk/releases/latest)
       if [[ $(uname -m) == 'arm64' ]]; then
         dmg_pattern='aarch64.dmg'
@@ -106,7 +106,7 @@ class Rustdesk::ClientSetupScripts
       hdiutil detach "$mount_point"
 
       rustdesk_bin="/Applications/RustDesk.app/Contents/MacOS/RustDesk"
-      "$rustdesk_bin" --config "$rustdesk_config"
+      "$rustdesk_bin" --config "$rustdesk_cfg"
       rustdesk_id=$("$rustdesk_bin" --get-id)
       echo "RustDesk is installed and pointed at the support server."
       echo "RustDesk ID: $rustdesk_id"

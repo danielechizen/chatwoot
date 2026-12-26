@@ -29,7 +29,8 @@ RSpec.describe 'RustDesk client setup', type: :request do
     get "/rustdesk/setup/#{token}/linux.sh"
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include('host=rustdesk.example.com,key=public-key-value,relay=rustdesk.example.com,')
+    expect(response.body).to include("rustdesk_cfg='#{Rustdesk::ClientConfig.new(setting).encoded}'")
+    expect(response.body).to include('--config "$rustdesk_cfg"')
     expect(response.body).not_to include('--password')
   end
 

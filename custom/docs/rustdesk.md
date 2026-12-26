@@ -51,7 +51,7 @@ Agents receive only whether remote access is configured. The settings API return
 
 ## Configure the subscriber client
 
-The stock client from rustdesk.com still talks to the public RustDesk network. It must receive this server's ID host and public key.
+The stock client from rustdesk.com still talks to the public RustDesk network. The subscriber should run the generated setup script. That script already contains this server.
 
 Manual setup, for a technician:
 
@@ -64,8 +64,8 @@ Manual setup, for a technician:
 Unattended setup, for the subscriber:
 
 1. In the conversation, the agent clicks Remote access, then Send client setup.
-2. The subscriber opens the link and runs the script for Windows, Linux, or macOS.
-3. The script downloads the current official client, installs it, and applies `rustdesk --config` with the account host and public key.
+2. The subscriber receives the Windows, Linux, and macOS script links. Each script already contains the encoded config string for this account.
+3. The script downloads the current official client, installs it, and runs `rustdesk --config` with that embedded string.
 4. The script does not set a permanent password.
 5. The subscriber sends the ID and the one-time password shown in RustDesk.
 6. The agent enters those values and starts the session.
@@ -76,7 +76,7 @@ The setup page is `/rustdesk/setup/:token`. The token is signed for the account.
 - `linux.sh` — Debian/Ubuntu `.deb` or RHEL-family `.rpm`, run as root
 - `macos.sh` — disk image install, asks for `sudo`
 
-Each script follows the official client-deployment flow: install the official package, then apply the config string. Chatwoot fills that config from Settings → Remote access. See [RustDesk client deployment](https://rustdesk.com/docs/en/self-host/client-deployment/) and [client configuration](https://rustdesk.com/docs/en/self-host/client-configuration/).
+Each script follows the official client-deployment format: `rustdesk_cfg` holds the config string, then the script installs RustDesk and runs `--config`. Chatwoot builds that string from Settings → Remote access as reversed URL-safe Base64 of `{"host","relay","api","key"}`. See [RustDesk client deployment](https://rustdesk.com/docs/en/self-host/client-deployment/) and [client configuration](https://rustdesk.com/docs/en/self-host/client-configuration/).
 
 The agent machine also needs a client pointed at the same server. The administrator can open the same setup link from Settings → Remote access.
 
@@ -84,7 +84,7 @@ The agent machine also needs a client pointed at the same server. The administra
 
 1. The subscriber client is already using this server.
 2. The agent opens Remote access, enters the remote ID and the one-time password, and starts the session.
-3. The subscriber receives the remote ID, the setup link, the ID server, and the public key.
+3. The subscriber receives the remote ID and the setup script link. The script already contains the server configuration.
 4. The password is written only in a private note.
 5. The session expires after the configured minutes.
 

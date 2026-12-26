@@ -193,7 +193,7 @@
       "RUSTDESK": {
         "BUTTON": "Remote access",
         "TITLE": "Start remote access",
-        "DESCRIPTION": "Send the client setup link first if the subscriber still has the official RustDesk download. Then enter the remote ID and password shown on that client. The password is stored only in a private note.",
+        "DESCRIPTION": "Send the setup script first if RustDesk is not installed yet. The script already contains this server. Then enter the remote ID and password shown on that client. The password is stored only in a private note.",
         "REMOTE_ID": "Remote ID",
         "REMOTE_ID_PLACEHOLDER": "ID from the subscriber client",
         "PASSWORD": "Password",

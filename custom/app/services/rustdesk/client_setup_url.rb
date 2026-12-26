@@ -6,4 +6,11 @@ class Rustdesk::ClientSetupUrl
     token = Rustdesk::ClientSetupToken.generate(account.id)
     "#{base}/rustdesk/setup/#{token}"
   end
+
+  def self.script(account, platform)
+    setup_url = self.for(account)
+    return if setup_url.blank?
+
+    "#{setup_url}/#{platform}"
+  end
 end

@@ -29,7 +29,9 @@ RSpec.describe 'RustDesk client setup messages', type: :request do
     expect(setup_url).to start_with('https://app.example.com/rustdesk/setup/')
 
     public_message = conversation.messages.outgoing.where(private: false).last
-    expect(public_message.content).to include(setup_url)
+    expect(public_message.content).to include("#{setup_url}/windows.ps1")
+    expect(public_message.content).to include("#{setup_url}/linux.sh")
+    expect(public_message.content).to include("#{setup_url}/macos.sh")
     expect(public_message.content).not_to include('public-key-value')
   end
 

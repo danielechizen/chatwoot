@@ -67,11 +67,9 @@ RSpec.describe 'RustDesk remote access sessions', type: :request do
       private_note = conversation.messages.outgoing.where(private: true).last
 
       expect(public_message.content).to include('123456789')
-      expect(public_message.content).to include('rustdesk.example.com')
       expect(public_message.content).to include('https://app.example.com/rustdesk/setup/')
-      expect(public_message.content).not_to include(session_password)
-      expect(private_note.content).to include(session_password)
-      expect(private_note.content).to include('123456789')
+      expect(public_message.content).not_to include('rustdesk.example.com', 'public-key-value', session_password)
+      expect(private_note.content).to include(session_password, '123456789')
       expect(private_note.private).to be(true)
     end
 
