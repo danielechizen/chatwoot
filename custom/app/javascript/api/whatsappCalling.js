@@ -26,9 +26,9 @@ class WhatsappCallingAPI extends ApiClient {
     });
   }
 
-  listCallHistory() {
+  listCallHistory(params = {}) {
     return axios.get(`${this.url}/calls`, {
-      params: { history: true },
+      params: { history: true, ...params },
     });
   }
 

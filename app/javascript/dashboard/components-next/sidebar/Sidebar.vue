@@ -613,8 +613,8 @@ const menuItems = computed(() => {
       ],
     },
     {
-      name: 'WhatsApp Calls',
-      label: t('LEAF_WHATSAPP_CALLING.LIST_SIDEBAR'),
+      name: 'Calls',
+      label: t('SIDEBAR.CALLS'),
       icon: 'i-lucide-phone',
       to: accountScopedRoute('leaf_whatsapp_calls_index'),
       activeOn: ['leaf_whatsapp_calls_index'],

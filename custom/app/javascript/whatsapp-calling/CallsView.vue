@@ -1,87 +1,104 @@
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
+import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import { useAdmin } from 'dashboard/composables/useAdmin';
+import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import { emitter } from 'shared/helpers/mitt';
+import CallListItem from 'dashboard/components-next/Calls/CallListItem.vue';
+import CallsFilterBar from 'dashboard/components-next/Calls/CallsFilterBar.vue';
+import PaginationFooter from 'dashboard/components-next/pagination/PaginationFooter.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import WhatsappCallingAPI from 'custom/api/whatsappCalling';
 import { LEAF_WHATSAPP_CALL_UPDATED, joinLeafWhatsappCall } from './cable';
+import { mapLeafCallListItem } from './mapLeafCallListItem';
+
+const RESULTS_PER_PAGE = 25;
+const LISTEN_STATUSES = ['in_progress', 'transferring'];
 
 const { t } = useI18n();
+const route = useRoute();
 const router = useRouter();
+const store = useStore();
 const { isAdmin } = useAdmin();
-const isLoading = ref(true);
+
+const inboxes = useMapGetter('inboxes/getInboxes');
+const agents = useMapGetter('agents/getVerifiedAgents');
+
+const isInitializing = ref(true);
+const isFetching = ref(false);
 const calls = ref([]);
+const totalCount = ref(0);
 const listeningId = ref(null);
 
-const activeStatuses = ['in_progress', 'transferring'];
+const activity = ref(route.query.activity || null);
+const assigneeId = ref(
+  isAdmin.value ? Number(route.query.assignee_id) || null : null
+);
+const inboxId = ref(Number(route.query.inbox_id) || null);
+const currentPage = ref(Number(route.query.page) || 1);
 
-const loadCalls = async () => {
-  isLoading.value = true;
-  try {
-    const { data } = await WhatsappCallingAPI.listCallHistory();
-    calls.value = data || [];
-  } catch (error) {
-    useAlert(t('LEAF_WHATSAPP_CALLING.LIST_LOAD_ERROR'));
-  } finally {
-    isLoading.value = false;
-  }
-};
+const whatsappInboxes = computed(() =>
+  inboxes.value.filter(
+    inbox => (inbox.channel_type || inbox.channelType) === INBOX_TYPES.WHATSAPP
+  )
+);
 
-const statusLabel = status => {
-  if (status === 'ringing') return t('LEAF_WHATSAPP_CALLING.STATUS_RINGING');
-  if (status === 'connecting') {
-    return t('LEAF_WHATSAPP_CALLING.STATUS_CONNECTING');
-  }
-  if (status === 'in_progress') {
-    return t('LEAF_WHATSAPP_CALLING.STATUS_IN_PROGRESS');
-  }
-  if (status === 'transferring') {
-    return t('LEAF_WHATSAPP_CALLING.STATUS_TRANSFERRING');
-  }
-  if (status === 'completed')
-    return t('LEAF_WHATSAPP_CALLING.STATUS_COMPLETED');
-  if (status === 'rejected') return t('LEAF_WHATSAPP_CALLING.STATUS_REJECTED');
-  return t('LEAF_WHATSAPP_CALLING.STATUS_FAILED');
-};
+const rows = computed(() =>
+  calls.value.map(call => ({
+    raw: call,
+    item: mapLeafCallListItem(call),
+  }))
+);
 
-const directionLabel = direction =>
-  direction === 'incoming'
-    ? t('LEAF_WHATSAPP_CALLING.DIRECTION_INCOMING')
-    : t('LEAF_WHATSAPP_CALLING.DIRECTION_OUTGOING');
-
-const durationLabel = call => {
-  if (!call.started_at || !call.ended_at) {
-    return t('LEAF_WHATSAPP_CALLING.NO_DURATION');
-  }
-  const elapsedMs = new Date(call.ended_at) - new Date(call.started_at);
-  const seconds = Math.max(0, Math.round(elapsedMs / 1000));
-  const minutes = Math.floor(seconds / 60);
-  const rest = seconds % 60;
-  return `${minutes}:${String(rest).padStart(2, '0')}`;
-};
-
-const callDetails = call =>
-  [
-    directionLabel(call.direction),
-    statusLabel(call.status),
-    call.inbox_name,
-    call.agent_name || t('LEAF_WHATSAPP_CALLING.NO_AGENT'),
-    durationLabel(call),
-  ].join(' · ');
-
-const canListen = call => isAdmin.value && activeStatuses.includes(call.status);
-
-const openConversation = call => {
-  if (!call.conversation_display_id) return;
-  router.push({
-    name: 'inbox_conversation',
-    params: { conversation_id: call.conversation_display_id },
+const syncFiltersToUrl = () => {
+  router.replace({
+    query: {
+      ...(activity.value && { activity: activity.value }),
+      ...(isAdmin.value &&
+        assigneeId.value && { assignee_id: assigneeId.value }),
+      ...(inboxId.value && { inbox_id: inboxId.value }),
+      ...(currentPage.value > 1 && { page: currentPage.value }),
+    },
   });
 };
+
+const fetchCalls = async () => {
+  syncFiltersToUrl();
+  isFetching.value = true;
+  try {
+    const { data } = await WhatsappCallingAPI.listCallHistory({
+      page: currentPage.value,
+      ...(activity.value ? { activity: activity.value } : {}),
+      ...(assigneeId.value ? { agent_id: assigneeId.value } : {}),
+      ...(inboxId.value ? { inbox_id: inboxId.value } : {}),
+    });
+    calls.value = data.payload || [];
+    totalCount.value = data.meta?.count || 0;
+  } catch (error) {
+    calls.value = [];
+    totalCount.value = 0;
+    useAlert(t('LEAF_WHATSAPP_CALLING.LIST_LOAD_ERROR'));
+  } finally {
+    isFetching.value = false;
+  }
+};
+
+watch([activity, assigneeId, inboxId], () => {
+  currentPage.value = 1;
+  fetchCalls();
+});
+
+const onPageChange = page => {
+  currentPage.value = page;
+  fetchCalls();
+};
+
+const canListen = call =>
+  isAdmin.value && LISTEN_STATUSES.includes(call.status);
 
 const listen = async call => {
   listeningId.value = call.id;
@@ -96,12 +113,18 @@ const listen = async call => {
 };
 
 const onCallUpdated = () => {
-  loadCalls();
+  fetchCalls();
 };
 
-onMounted(() => {
+onMounted(async () => {
+  try {
+    await store.dispatch('inboxes/get');
+    if (isAdmin.value) store.dispatch('agents/get');
+    await fetchCalls();
+  } finally {
+    isInitializing.value = false;
+  }
   emitter.on(LEAF_WHATSAPP_CALL_UPDATED, onCallUpdated);
-  loadCalls();
 });
 
 onUnmounted(() => {
@@ -110,56 +133,76 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section class="flex flex-col w-full h-full overflow-hidden bg-n-surface-1">
-    <header class="shrink-0 px-6 pt-6 pb-4 border-b border-n-weak">
-      <h1 class="text-xl font-medium text-n-slate-12">
-        {{ t('LEAF_WHATSAPP_CALLING.LIST_TITLE') }}
-      </h1>
-      <p class="mt-1 mb-0 text-sm text-n-slate-11">
-        {{ t('LEAF_WHATSAPP_CALLING.LIST_DESCRIPTION') }}
-      </p>
+  <div
+    v-if="isInitializing"
+    class="flex items-center justify-center w-full h-full bg-n-surface-1"
+  >
+    <Spinner :size="24" />
+  </div>
+  <section
+    v-else
+    class="flex flex-col w-full h-full overflow-hidden bg-n-surface-1"
+  >
+    <header class="shrink-0">
+      <div class="w-full px-6 pt-6">
+        <h1 class="text-xl font-medium text-n-slate-12">
+          {{ t('CALLS_PAGE.HEADER') }}
+        </h1>
+      </div>
+      <CallsFilterBar
+        v-model:activity="activity"
+        v-model:assignee-id="assigneeId"
+        v-model:inbox-id="inboxId"
+        class="mt-5 pb-4 border-b border-n-weak mx-6"
+        :total-count="isFetching ? null : totalCount"
+        :agents="agents"
+        :inboxes="whatsappInboxes"
+        :show-assignee="isAdmin"
+      />
     </header>
     <main class="flex-1 px-6 overflow-y-auto">
-      <div v-if="isLoading" class="flex items-center justify-center py-16">
-        <Spinner :size="24" />
-      </div>
-      <p
-        v-else-if="!calls.length"
-        class="py-16 mb-0 text-sm text-center text-n-slate-11"
-      >
-        {{ t('LEAF_WHATSAPP_CALLING.LIST_EMPTY') }}
-      </p>
-      <div v-else class="flex flex-col">
-        <div
-          v-for="call in calls"
-          :key="call.id"
-          class="flex flex-wrap items-center gap-3 py-3 border-b border-n-weak"
-        >
-          <div class="flex flex-col min-w-0 flex-1">
-            <button
-              type="button"
-              class="mb-0 text-sm font-medium text-start text-n-slate-12"
-              @click="openConversation(call)"
-            >
-              {{
-                call.contact_name || t('LEAF_WHATSAPP_CALLING.UNKNOWN_CONTACT')
-              }}
-            </button>
-            <p class="mb-0 text-xs text-n-slate-11">
-              {{ callDetails(call) }}
-            </p>
-          </div>
-          <Button
-            v-if="canListen(call)"
-            sm
-            faded
-            slate
-            :label="t('LEAF_WHATSAPP_CALLING.LISTEN')"
-            :is-loading="listeningId === call.id"
-            @click="listen(call)"
-          />
+      <div class="w-full">
+        <div v-if="isFetching" class="flex items-center justify-center py-16">
+          <Spinner :size="24" />
         </div>
+        <div
+          v-else-if="!rows.length"
+          class="flex items-center justify-center py-16"
+        >
+          <span class="text-base text-n-slate-11">
+            {{ t('CALLS_PAGE.EMPTY_STATE') }}
+          </span>
+        </div>
+        <template v-else>
+          <div
+            v-for="row in rows"
+            :key="row.raw.id"
+            class="flex items-center gap-2"
+          >
+            <div class="flex-1 min-w-0">
+              <CallListItem :call="row.item" />
+            </div>
+            <Button
+              v-if="canListen(row.raw)"
+              sm
+              faded
+              slate
+              class="shrink-0"
+              :label="t('LEAF_WHATSAPP_CALLING.LISTEN')"
+              :is-loading="listeningId === row.raw.id"
+              @click="listen(row.raw)"
+            />
+          </div>
+        </template>
       </div>
     </main>
+    <footer v-if="rows.length" class="sticky bottom-0 shrink-0">
+      <PaginationFooter
+        :current-page="currentPage"
+        :total-items="totalCount"
+        :items-per-page="RESULTS_PER_PAGE"
+        @update:current-page="onPageChange"
+      />
+    </footer>
   </section>
 </template>

@@ -39,22 +39,6 @@
     "PERMISSION_CHECK_FAILED": "Could not check WhatsApp call permission.",
     "NO_ACTIVE_CALL": "There is no active WhatsApp call to supervise.",
     "SIDEBAR": "WhatsApp calling",
-    "LIST_SIDEBAR": "WhatsApp calls",
-    "LIST_TITLE": "WhatsApp calls",
-    "LIST_DESCRIPTION": "WhatsApp Cloud calls handled by Leaf Agent. Native Chatwoot calling stays off.",
-    "LIST_EMPTY": "No WhatsApp calls yet.",
-    "LIST_LOAD_ERROR": "Could not load WhatsApp calls.",
-    "UNKNOWN_CONTACT": "Unknown contact",
-    "NO_AGENT": "No agent",
-    "NO_DURATION": "No duration",
-    "DIRECTION_INCOMING": "Incoming",
-    "DIRECTION_OUTGOING": "Outgoing",
-    "STATUS_RINGING": "Ringing",
-    "STATUS_CONNECTING": "Connecting",
-    "STATUS_IN_PROGRESS": "In progress",
-    "STATUS_TRANSFERRING": "Transferring",
-    "STATUS_COMPLETED": "Completed",
-    "STATUS_REJECTED": "Rejected",
-    "STATUS_FAILED": "Failed"
+    "LIST_LOAD_ERROR": "Could not load calls."
   }
 }

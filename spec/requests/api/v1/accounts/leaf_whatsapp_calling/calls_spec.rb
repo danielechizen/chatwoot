@@ -33,10 +33,24 @@ RSpec.describe 'Leaf WhatsApp calling history' do
         headers: admin.create_new_auth_token
 
     expect(response).to have_http_status(:success)
-    expect(response.parsed_body.size).to eq(2)
-    expect(response.parsed_body.first).to include('contact_name', 'inbox_name', 'direction', 'status')
+    expect(response.parsed_body['payload'].size).to eq(2)
+    expect(response.parsed_body['meta']['count']).to eq(2)
+    expect(response.parsed_body['payload'].first).to include('contact', 'inbox', 'conversation', 'direction', 'status')
     expect(account.reload.feature_enabled?('channel_voice')).to be(false)
     expect(channel.provider_config['calling_enabled']).to be_blank
+  end
+
+  it 'filters missed incoming calls in the Leaf history' do
+    create_call(status: 'completed')
+    missed = create_call(status: 'rejected')
+
+    get "/api/v1/accounts/#{account.id}/leaf_whatsapp_calling/calls",
+        params: { history: true, activity: 'missed' },
+        headers: admin.create_new_auth_token
+
+    expect(response).to have_http_status(:success)
+    expect(response.parsed_body['payload'].map { |item| item['id'] }).to eq([missed.id])
+    expect(response.parsed_body['payload'].first['contact']).to include('name', 'phone_number')
   end
 
   it 'keeps the open-call list for the conversation header' do

@@ -5,8 +5,10 @@ class Api::V1::Accounts::LeafWhatsappCalling::CallsController < Api::V1::Account
     calls = visible_calls
     calls = calls.open_calls unless history_request?
     calls = calls.where(conversation_id: params[:conversation_id]) if params[:conversation_id].present?
-    calls = calls.includes(:contact, :inbox, :agent, :conversation).order(created_at: :desc)
-    calls = calls.limit(50) if history_request?
+    calls = filtered_history(calls) if history_request?
+    calls = calls.includes(:contact, :agent, :conversation, inbox: :channel).order(created_at: :desc)
+    return render_history(calls) if history_request?
+
     render json: calls.map { |call| Leaf::WhatsappCalling::Payload.call(call) }
   end
 
@@ -83,6 +85,40 @@ class Api::V1::Accounts::LeafWhatsappCalling::CallsController < Api::V1::Account
 
   def history_request?
     ActiveModel::Type::Boolean.new.cast(params[:history])
+  end
+
+  def filtered_history(calls)
+    calls = calls.where(agent_id: params[:agent_id]) if params[:agent_id].present?
+    calls = calls.where(inbox_id: params[:inbox_id]) if params[:inbox_id].present?
+    apply_activity_filter(calls)
+  end
+
+  def apply_activity_filter(calls)
+    case params[:activity].to_s
+    when 'missed'
+      calls.where(direction: 'incoming', status: %w[rejected failed])
+    when 'no_reply'
+      calls.where(direction: 'outgoing', status: %w[rejected failed])
+    when 'incoming'
+      calls.where(direction: 'incoming')
+    when 'outgoing'
+      calls.where(direction: 'outgoing')
+    when 'in_progress'
+      calls.open_calls
+    else
+      calls
+    end
+  end
+
+  def render_history(calls)
+    page = [params[:page].to_i, 1].max
+    per_page = 25
+    total = calls.count
+    records = calls.offset((page - 1) * per_page).limit(per_page)
+    render json: {
+      payload: records.map { |call| Leaf::WhatsappCalling::Payload.call(call) },
+      meta: { count: total, current_page: page }
+    }
   end
 
   def service
