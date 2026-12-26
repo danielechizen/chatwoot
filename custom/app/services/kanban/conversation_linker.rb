@@ -15,6 +15,7 @@ class Kanban::ConversationLinker
 
   def ensure_card
     return if @conversation.blank?
+    return unless Kanban::Enabled.call(@conversation.account)
     return if @conversation.kanban_task.present?
 
     board = board_for_inbox

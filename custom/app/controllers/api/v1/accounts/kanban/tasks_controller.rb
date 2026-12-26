@@ -3,8 +3,8 @@ class Api::V1::Accounts::Kanban::TasksController < Api::V1::Accounts::Kanban::Ba
   before_action :check_authorization
 
   def index
-    tasks = filtered_tasks.includes(:board, :board_step, :conversations).order(:position, :id)
-    render json: { tasks: tasks.map { |task| Kanban::Payload.task(task) } }
+    tasks = filtered_tasks.includes(:board, :board_step, conversations: [:contact, :inbox]).order(:position, :id)
+    render json: { tasks: Kanban::Payload.tasks(tasks) }
   end
 
   def show
@@ -40,7 +40,7 @@ class Api::V1::Accounts::Kanban::TasksController < Api::V1::Accounts::Kanban::Ba
   private
 
   def fetch_task
-    @task = policy_scope(KanbanTask).includes(:board, :board_step, :conversations).find(params[:id])
+    @task = policy_scope(KanbanTask).includes(:board, :board_step, conversations: [:contact, :inbox]).find(params[:id])
   end
 
   def check_authorization

@@ -36,8 +36,22 @@ module Kanban::Payload
     }
   end
 
+  def tasks(task_list)
+    records = task_list.to_a
+    previews = Kanban::CardPreview.preview_map(records.flat_map(&:conversations))
+    records.map { |task| task_payload(task, previews) }
+  end
+
   def task(task)
+    task_payload(task, Kanban::CardPreview.preview_map(task.conversations))
+  end
+
+  def task_payload(task, previews)
+    conversation = task.conversations.first
     task_fields(task).merge(
+      contact_name: conversation&.contact&.name.presence || task.title,
+      preview: Kanban::CardPreview.conversation_preview(conversation, previews, task),
+      channel: Kanban::CardPreview.channel_label(conversation&.inbox),
       board: task_board(task.board),
       board_step: task_step(task.board_step)
     )

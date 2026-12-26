@@ -2,16 +2,17 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
-import { useAdmin } from 'dashboard/composables/useAdmin';
 import { emitter } from 'shared/helpers/mitt';
 import Draggable from 'vuedraggable';
 import KanbanAPI from '../api/kanban';
 import { KANBAN_TASK_DELETED, KANBAN_TASK_UPDATED } from './cable';
+import { stepColorClasses } from './colors';
+import { useKanbanEnabled } from './useKanbanEnabled';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 
 const { t } = useI18n();
-const { isAdmin } = useAdmin();
+const { isEnabled, loadKanbanIntegration } = useKanbanEnabled();
 
 const isLoading = ref(false);
 const boards = ref([]);
@@ -19,9 +20,9 @@ const selectedBoardId = ref(null);
 const steps = ref([]);
 const tasks = ref([]);
 const columnTasks = ref({});
-const newBoardName = ref('');
-const newStepName = ref('');
+const showTaskForm = ref(false);
 const newTaskTitle = ref('');
+const newTaskValue = ref('');
 const newTaskStepId = ref('');
 
 const selectedBoard = computed(() =>
@@ -36,6 +37,21 @@ const rebuildColumns = () => {
       .sort((left, right) => left.position - right.position);
   });
   columnTasks.value = nextColumns;
+};
+
+const columnCount = stepId => (columnTasks.value[stepId] || []).length;
+
+const columnTotal = stepId => {
+  const values = (columnTasks.value[stepId] || [])
+    .map(task => task.value)
+    .filter(value => value !== null && value !== undefined && value !== '');
+  if (!values.length) return null;
+  return values.reduce((sum, value) => sum + Number(value), 0);
+};
+
+const formatValue = value => {
+  if (value === null || value === undefined || value === '') return '';
+  return Number(value).toLocaleString();
 };
 
 const loadBoards = async () => {
@@ -69,6 +85,13 @@ const loadBoardData = async () => {
 const loadPage = async () => {
   isLoading.value = true;
   try {
+    await loadKanbanIntegration();
+    if (!isEnabled.value) {
+      boards.value = [];
+      steps.value = [];
+      tasks.value = [];
+      return;
+    }
     await loadBoards();
     await loadBoardData();
   } catch (error) {
@@ -78,41 +101,22 @@ const loadPage = async () => {
   }
 };
 
-const createBoard = async () => {
-  const name = newBoardName.value.trim();
-  if (!name) return;
-  try {
-    const { data } = await KanbanAPI.createBoard({ name });
-    newBoardName.value = '';
-    await loadBoards();
-    selectedBoardId.value = data.id;
-  } catch (error) {
-    useAlert(t('KANBAN.SAVE_ERROR'));
-  }
-};
-
-const createStep = async () => {
-  const name = newStepName.value.trim();
-  if (!name || !selectedBoardId.value) return;
-  try {
-    await KanbanAPI.createStep(selectedBoardId.value, { name });
-    newStepName.value = '';
-    await loadBoardData();
-  } catch (error) {
-    useAlert(t('KANBAN.SAVE_ERROR'));
-  }
-};
-
 const createTask = async () => {
   const title = newTaskTitle.value.trim();
   if (!title || !selectedBoardId.value || !newTaskStepId.value) return;
   try {
-    await KanbanAPI.createTask({
+    const payload = {
       board_id: selectedBoardId.value,
       board_step_id: Number(newTaskStepId.value),
       title,
-    });
+    };
+    if (newTaskValue.value !== '') {
+      payload.value = Number(newTaskValue.value);
+    }
+    await KanbanAPI.createTask(payload);
     newTaskTitle.value = '';
+    newTaskValue.value = '';
+    showTaskForm.value = false;
     await loadBoardData();
   } catch (error) {
     useAlert(t('KANBAN.SAVE_ERROR'));
@@ -157,7 +161,7 @@ const removeTask = deletedTask => {
 };
 
 watch(selectedBoardId, () => {
-  loadBoardData();
+  if (isEnabled.value) loadBoardData();
 });
 
 onMounted(() => {
@@ -180,9 +184,9 @@ onUnmounted(() => {
       <h1 class="mb-0 text-xl font-medium text-n-slate-12">
         {{ $t('KANBAN.TITLE') }}
       </h1>
-      <div class="flex items-center gap-2">
+      <div v-if="isEnabled" class="flex items-center gap-2">
         <select
-          v-if="boards.length"
+          v-if="boards.length > 1"
           v-model="selectedBoardId"
           class="rounded-lg border border-n-weak bg-n-solid-1 px-2 py-1.5 text-sm text-n-slate-12"
         >
@@ -190,23 +194,22 @@ onUnmounted(() => {
             {{ board.name }}
           </option>
         </select>
-        <template v-if="isAdmin">
-          <input
-            v-model="newBoardName"
-            class="rounded-lg border border-n-weak bg-n-solid-1 px-2 py-1.5 text-sm text-n-slate-12"
-            :placeholder="$t('KANBAN.BOARD_NAME')"
-          />
-          <Button
-            :label="$t('KANBAN.CREATE_BOARD')"
-            size="sm"
-            @click="createBoard"
-          />
-        </template>
+        <Button
+          :label="$t('KANBAN.ADD_TASK')"
+          size="sm"
+          @click="showTaskForm = !showTaskForm"
+        />
       </div>
     </div>
 
     <div v-if="isLoading" class="flex items-center justify-center flex-1">
       <Spinner />
+    </div>
+    <div
+      v-else-if="!isEnabled"
+      class="flex items-center justify-center flex-1 text-sm text-n-slate-11"
+    >
+      {{ $t('KANBAN.DISABLED') }}
     </div>
     <div
       v-else-if="!selectedBoard"
@@ -216,27 +219,21 @@ onUnmounted(() => {
     </div>
     <div v-else class="flex flex-col flex-1 min-h-0">
       <div
-        v-if="isAdmin"
-        class="flex flex-wrap items-center gap-2 px-6 py-3 border-b border-n-weak"
-      >
-        <input
-          v-model="newStepName"
-          class="rounded-lg border border-n-weak bg-n-solid-1 px-2 py-1.5 text-sm text-n-slate-12"
-          :placeholder="$t('KANBAN.STEP_NAME')"
-        />
-        <Button
-          :label="$t('KANBAN.CREATE_STEP')"
-          size="sm"
-          @click="createStep"
-        />
-      </div>
-      <div
+        v-if="showTaskForm"
         class="flex flex-wrap items-center gap-2 px-6 py-3 border-b border-n-weak"
       >
         <input
           v-model="newTaskTitle"
           class="rounded-lg border border-n-weak bg-n-solid-1 px-2 py-1.5 text-sm text-n-slate-12"
           :placeholder="$t('KANBAN.TASK_TITLE')"
+        />
+        <input
+          v-model="newTaskValue"
+          type="number"
+          min="0"
+          step="0.01"
+          class="rounded-lg border border-n-weak bg-n-solid-1 px-2 py-1.5 text-sm text-n-slate-12"
+          :placeholder="$t('KANBAN.TASK_VALUE')"
         />
         <select
           v-model="newTaskStepId"
@@ -256,10 +253,31 @@ onUnmounted(() => {
         <div
           v-for="step in steps"
           :key="step.id"
-          class="flex flex-col w-72 min-w-72 rounded-xl bg-n-solid-2"
+          class="flex flex-col w-72 min-w-72 rounded-xl bg-n-solid-2 overflow-hidden"
         >
-          <div class="px-3 py-2 text-sm font-medium text-n-slate-12">
-            {{ step.name }}
+          <div
+            class="h-1.5 w-full"
+            :class="stepColorClasses(step.color).barClass"
+          />
+          <div class="flex items-center justify-between gap-2 px-3 py-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span
+                class="size-2.5 rounded-full shrink-0"
+                :class="stepColorClasses(step.color).swatchClass"
+              />
+              <span class="text-sm font-medium text-n-slate-12 truncate">
+                {{ step.name }}
+              </span>
+              <span class="text-xs text-n-slate-11">
+                {{ columnCount(step.id) }}
+              </span>
+            </div>
+            <span
+              v-if="columnTotal(step.id) !== null"
+              class="text-xs font-medium text-n-slate-12"
+            >
+              {{ formatValue(columnTotal(step.id)) }}
+            </span>
           </div>
           <Draggable
             v-model="columnTasks[step.id]"
@@ -270,10 +288,26 @@ onUnmounted(() => {
           >
             <template #item="{ element }">
               <div class="p-3 rounded-lg bg-n-solid-1 border border-n-weak">
-                <p class="mb-1 text-sm text-n-slate-12">{{ element.title }}</p>
-                <p v-if="element.priority" class="mb-0 text-xs text-n-slate-11">
-                  {{ element.priority }}
+                <p class="mb-1 text-sm font-medium text-n-slate-12">
+                  {{ element.contact_name || element.title }}
                 </p>
+                <p
+                  v-if="element.preview"
+                  class="mb-1 text-xs text-n-slate-11 line-clamp-2"
+                >
+                  {{ element.preview }}
+                </p>
+                <div class="flex items-center justify-between gap-2">
+                  <span v-if="element.channel" class="text-xs text-n-slate-11">
+                    {{ element.channel }}
+                  </span>
+                  <span
+                    v-if="element.value !== null && element.value !== undefined"
+                    class="text-xs font-medium text-n-slate-12"
+                  >
+                    {{ formatValue(element.value) }}
+                  </span>
+                </div>
               </div>
             </template>
           </Draggable>

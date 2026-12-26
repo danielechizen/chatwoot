@@ -45,6 +45,8 @@ RSpec.describe 'Conversation Kanban card', type: :request do
         status: 'open'
       )
       expect(card[:board][:name]).to eq('Sales')
+      expect(card[:contact_name]).to eq(conversation.contact.name)
+      expect(card[:channel]).to eq('Website')
     end
   end
 end

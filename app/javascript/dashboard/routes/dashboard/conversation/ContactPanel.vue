@@ -77,6 +77,15 @@ const leafIntegration = useFunctionGetter(
   'leaf_admin'
 );
 
+const kanbanIntegration = useFunctionGetter(
+  'integrations/getIntegration',
+  'kanban'
+);
+
+const isKanbanEnabled = computed(() =>
+  Boolean(kanbanIntegration.value?.enabled)
+);
+
 const isLeafAdminEnabled = computed(() => {
   const inboxId = Number(props.inboxId);
   if (!Number.isInteger(inboxId)) return false;
@@ -335,7 +344,7 @@ onMounted(() => {
               <ShopifyOrdersList :contact-id="contactId" />
             </AccordionItem>
           </div>
-          <div v-else-if="element.name === 'kanban_step'">
+          <div v-else-if="element.name === 'kanban_step' && isKanbanEnabled">
             <AccordionItem
               :title="$t('CONVERSATION_SIDEBAR.ACCORDION.KANBAN_STEP')"
               :is-open="isContactSidebarItemOpen('is_kanban_step_open')"

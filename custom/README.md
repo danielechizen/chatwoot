@@ -8,7 +8,9 @@ Sync-friendly sidebar integration. The dashboard and the HTTP controller speak o
 - `config/routes.rb` — Kanban API under `/api/v1/accounts/:account_id/kanban/`: boards, `boards/:id/steps`, `boards/:id/update_inboxes`, `boards/:id/update_agents`, tasks, `tasks/:id`, and `POST tasks/:id/move`.
 - `app/views/api/v1/conversations/partials/_conversation.json.jbuilder` — conversation payload includes `kanban_task`.
 - `app/javascript/dashboard/routes/dashboard/dashboard.routes.js` — Kanban board route.
-- `app/javascript/dashboard/components-next/sidebar/Sidebar.vue` — Kanban menu entry.
+- `app/javascript/dashboard/routes/dashboard/settings/integrations/integrations.routes.js` — Kanban settings under Integrations.
+- `config/integration/apps.yml` and `config/locales/en.yml` — Kanban integration catalog entry.
+- `app/javascript/dashboard/components-next/sidebar/Sidebar.vue` — Kanban menu entry, shown only when the integration is enabled.
 - `app/javascript/dashboard/composables/useUISettings.js` and `app/javascript/dashboard/routes/dashboard/conversation/ContactPanel.vue` — conversation sidebar block for the card step.
 - `app/javascript/dashboard/helper/actionCable.js` — `kanban.task.updated` and `kanban.task.deleted`.
 - `vite.shared.ts` — `custom` alias for `custom/app/javascript`.
@@ -36,7 +38,7 @@ Sync-friendly sidebar integration. The dashboard and the HTTP controller speak o
 
 ## Kanban
 
-The agent does not store the funnel. It calls this API with the administrator `Api-Access-Token`. Create and update bodies wrap `board`, `step`, or `task`. Move is `POST /kanban/tasks/:id/move` with `board_step_id` and optional `insert_before_task_id`. `GET /conversations/:id` includes `kanban_task` with the board, current step, and card fields used by `kanban_move_card` and `update_kanban_task`. Binding an inbox to a board creates a card when a conversation starts on that inbox. One conversation has one card.
+The agent does not store the funnel. It calls this API with the administrator `Api-Access-Token`. Create and update bodies wrap `board`, `step`, or `task`. Move is `POST /kanban/tasks/:id/move` with `board_step_id` and optional `insert_before_task_id`. `GET /conversations/:id` includes `kanban_task` with the board, current step, and card fields used by `kanban_move_card` and `update_kanban_task`. Binding an inbox to a board creates a card when a conversation starts on that inbox. One conversation has one card. Kanban stays off until an administrator enables it in Settings → Integrations. Board setup, stages, colors, inboxes, and who can see the board live on that page. The board itself only adds tasks and moves cards.
 
 ## New code
 

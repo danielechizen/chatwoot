@@ -11,6 +11,7 @@ import { useI18n } from 'vue-i18n';
 import { useSidebarKeyboardShortcuts } from './useSidebarKeyboardShortcuts';
 import { vOnClickOutside } from '@vueuse/components';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import { useKanbanEnabled } from 'custom/kanban/useKanbanEnabled';
 import { useWindowSize, useEventListener } from '@vueuse/core';
 
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -58,6 +59,8 @@ const store = useStore();
 const isCallsAvailable = computed(
   () => isOnChatwootCloud.value || isEnterprise
 );
+const { isEnabled: isKanbanEnabled, loadKanbanIntegration } =
+  useKanbanEnabled();
 const searchShortcut = useKbd([`$mod`, 'k']);
 const commandBar = useCommandBar();
 const { t } = useI18n();
@@ -277,6 +280,7 @@ onMounted(() => {
   store.dispatch('attributes/get');
   store.dispatch('customViews/get', 'conversation');
   store.dispatch('customViews/get', 'contact');
+  loadKanbanIntegration();
 });
 
 watch([accountId, hasConversationUnreadCounts], fetchConversationUnreadCounts, {
@@ -624,13 +628,17 @@ const menuItems = computed(() => {
           },
         ]
       : []),
-    {
-      name: 'Kanban',
-      label: t('SIDEBAR.KANBAN'),
-      icon: 'i-lucide-kanban',
-      to: accountScopedRoute('kanban_board'),
-      activeOn: ['kanban_board'],
-    },
+    ...(isKanbanEnabled.value
+      ? [
+          {
+            name: 'Kanban',
+            label: t('SIDEBAR.KANBAN'),
+            icon: 'i-lucide-kanban',
+            to: accountScopedRoute('kanban_board'),
+            activeOn: ['kanban_board'],
+          },
+        ]
+      : []),
     {
       name: 'Contacts',
       label: t('SIDEBAR.CONTACTS'),
