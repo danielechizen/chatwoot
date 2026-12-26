@@ -1,5 +1,3 @@
-api_key: leafdevkey
-api_secret: leafdevsecret_change_me_please_32b
 ws_url: ws://livekit:7880
 redis:
   address: redis:6379

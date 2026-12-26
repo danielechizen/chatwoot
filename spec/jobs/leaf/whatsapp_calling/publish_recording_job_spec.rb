@@ -7,19 +7,21 @@ RSpec.describe Leaf::WhatsappCalling::PublishRecordingJob do
   let(:conversation) { create(:conversation, account: account, inbox: inbox) }
   let(:recording_path) { Rails.root.join('tmp/leaf-call-recording.ogg') }
 
+  around do |example|
+    with_modified_env(
+      LEAF_LIVEKIT_URL: 'wss://livekit.example',
+      LEAF_LIVEKIT_API_KEY: 'key',
+      LEAF_LIVEKIT_API_SECRET: 'secret',
+      LEAF_WHATSAPP_CONNECTOR_URL: 'http://connector.example',
+      LEAF_WHATSAPP_CONNECTOR_TOKEN: 'token',
+      LEAF_WHATSAPP_RECORDING_DIRECTORY: recording_path.dirname.to_s
+    ) { example.run }
+  end
+
   before do
     FileUtils.mkdir_p(recording_path.dirname)
     File.binwrite(recording_path, 'OggSfake')
-    LeafWhatsappCallingSetting.create!(
-      account: account,
-      enabled: true,
-      livekit_url: 'wss://livekit.example',
-      livekit_api_key: 'key',
-      livekit_api_secret: 'secret',
-      connector_url: 'http://connector.example',
-      connector_token: 'token',
-      recording_directory: recording_path.dirname.to_s
-    )
+    LeafWhatsappCallingSetting.create!(account: account, enabled: true)
   end
 
   after do

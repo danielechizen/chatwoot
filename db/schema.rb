@@ -1598,12 +1598,6 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_26_192215) do
   create_table "leaf_whatsapp_calling_settings", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.boolean "enabled", default: false, null: false
-    t.string "livekit_url", default: "", null: false
-    t.string "livekit_api_key", default: "", null: false
-    t.text "livekit_api_secret"
-    t.string "connector_url", default: "", null: false
-    t.text "connector_token"
-    t.string "recording_directory", default: "", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_leaf_whatsapp_calling_settings_on_account_id", unique: true

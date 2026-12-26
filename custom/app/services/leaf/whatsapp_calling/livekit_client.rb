@@ -93,6 +93,6 @@ class Leaf::WhatsappCalling::LivekitClient
   end
 
   def http_base
-    @setting.livekit_url.to_s.sub(%r{\Awss://}, 'https://').sub(%r{\Aws://}, 'http://').delete_suffix('/')
+    @setting.livekit_api_url.to_s.sub(%r{\Awss://}, 'https://').sub(%r{\Aws://}, 'http://').delete_suffix('/')
   end
 end

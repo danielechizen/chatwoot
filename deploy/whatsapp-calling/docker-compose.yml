@@ -9,6 +9,8 @@ services:
     command: --config /etc/livekit.yaml
     volumes:
       - ./livekit.yaml:/etc/livekit.yaml:ro
+    environment:
+      LIVEKIT_KEYS: ${LEAF_LIVEKIT_API_KEY:?set LEAF_LIVEKIT_API_KEY}: ${LEAF_LIVEKIT_API_SECRET:?set LEAF_LIVEKIT_API_SECRET}
     ports:
       - "7880:7880"
       - "7881:7881"
@@ -24,6 +26,9 @@ services:
       - recordings:/out
     environment:
       EGRESS_CONFIG_FILE: /etc/egress.yaml
+      LIVEKIT_API_KEY: ${LEAF_LIVEKIT_API_KEY:?set LEAF_LIVEKIT_API_KEY}
+      LIVEKIT_API_SECRET: ${LEAF_LIVEKIT_API_SECRET:?set LEAF_LIVEKIT_API_SECRET}
+      LIVEKIT_WS_URL: ws://livekit:7880
     depends_on:
       - livekit
       - redis
@@ -35,11 +40,11 @@ services:
       - "8090:8090"
       - "40000-40100:40000-40100/udp"
     environment:
-      CONNECTOR_TOKEN: ${CONNECTOR_TOKEN:-change-me-connector-token}
+      CONNECTOR_TOKEN: ${LEAF_WHATSAPP_CONNECTOR_TOKEN:?set LEAF_WHATSAPP_CONNECTOR_TOKEN}
       CONNECTOR_PUBLIC_IP: ${CONNECTOR_PUBLIC_IP:-}
       LIVEKIT_URL: ws://livekit:7880
-      LIVEKIT_API_KEY: leafdevkey
-      LIVEKIT_API_SECRET: leafdevsecret_change_me_please_32b
+      LIVEKIT_API_KEY: ${LEAF_LIVEKIT_API_KEY:?set LEAF_LIVEKIT_API_KEY}
+      LIVEKIT_API_SECRET: ${LEAF_LIVEKIT_API_SECRET:?set LEAF_LIVEKIT_API_SECRET}
     depends_on:
       - livekit
 

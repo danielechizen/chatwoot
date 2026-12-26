@@ -10,19 +10,21 @@ RSpec.describe Leaf::WhatsappCalling::SessionService do
   let(:conversation) { create(:conversation, account: account, inbox: inbox) }
   let(:service) { described_class.new(account) }
 
+  around do |example|
+    with_modified_env(
+      LEAF_LIVEKIT_URL: 'wss://livekit.example',
+      LEAF_LIVEKIT_API_KEY: 'key',
+      LEAF_LIVEKIT_API_SECRET: 'secret',
+      LEAF_WHATSAPP_CONNECTOR_URL: 'http://connector.example',
+      LEAF_WHATSAPP_CONNECTOR_TOKEN: 'token',
+      LEAF_WHATSAPP_RECORDING_DIRECTORY: '/tmp/recordings'
+    ) { example.run }
+  end
+
   before do
     create(:inbox_member, inbox: inbox, user: agent)
     create(:inbox_member, inbox: inbox, user: other_agent)
-    LeafWhatsappCallingSetting.create!(
-      account: account,
-      enabled: true,
-      livekit_url: 'wss://livekit.example',
-      livekit_api_key: 'key',
-      livekit_api_secret: 'secret',
-      connector_url: 'http://connector.example',
-      connector_token: 'token',
-      recording_directory: '/tmp/recordings'
-    )
+    LeafWhatsappCallingSetting.create!(account: account, enabled: true)
     LeafWhatsappCallingInbox.create!(account: account, inbox: inbox, enabled: true, recording_enabled: true)
   end
 

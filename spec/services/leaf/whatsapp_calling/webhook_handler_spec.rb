@@ -4,20 +4,20 @@ RSpec.describe Leaf::WhatsappCalling::WebhookHandler do
   let(:account) { create(:account) }
   let(:channel) { create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false) }
   let(:inbox) { channel.inbox }
-  let(:setting) do
-    LeafWhatsappCallingSetting.create!(
-      account: account,
-      enabled: true,
-      livekit_url: 'wss://livekit.example',
-      livekit_api_key: 'key',
-      livekit_api_secret: 'secret',
-      connector_url: 'http://connector.example',
-      connector_token: 'token',
-      recording_directory: '/tmp/recordings'
-    )
-  end
+  let(:setting) { LeafWhatsappCallingSetting.create!(account: account, enabled: true) }
   let(:connector) { instance_double(Leaf::WhatsappCalling::ConnectorClient) }
   let(:graph) { instance_double(Leaf::WhatsappCalling::GraphClient, pre_accept: true, reject: true) }
+
+  around do |example|
+    with_modified_env(
+      LEAF_LIVEKIT_URL: 'wss://livekit.example',
+      LEAF_LIVEKIT_API_KEY: 'key',
+      LEAF_LIVEKIT_API_SECRET: 'secret',
+      LEAF_WHATSAPP_CONNECTOR_URL: 'http://connector.example',
+      LEAF_WHATSAPP_CONNECTOR_TOKEN: 'token',
+      LEAF_WHATSAPP_RECORDING_DIRECTORY: '/tmp/recordings'
+    ) { example.run }
+  end
 
   before do
     setting

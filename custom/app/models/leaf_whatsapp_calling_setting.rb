@@ -3,15 +3,37 @@ class LeafWhatsappCallingSetting < ApplicationRecord
 
   belongs_to :account
 
-  encrypts :livekit_api_secret if Chatwoot.encryption_configured?
-  encrypts :connector_token if Chatwoot.encryption_configured?
-
   validates :account_id, uniqueness: true
-  validates :livekit_url, :livekit_api_key, :connector_url, length: { maximum: 255 }
-  validates :recording_directory, length: { maximum: 255 }
 
   def configured?
-    enabled? && livekit_url.present? && livekit_api_key.present? && livekit_api_secret.present? &&
-      connector_url.present? && connector_token.present? && recording_directory.present?
+    enabled? && Leaf::WhatsappCalling::MediaConfig.configured?
+  end
+
+  def livekit_url
+    Leaf::WhatsappCalling::MediaConfig.livekit_url
+  end
+
+  def livekit_api_url
+    Leaf::WhatsappCalling::MediaConfig.livekit_api_url
+  end
+
+  def livekit_api_key
+    Leaf::WhatsappCalling::MediaConfig.livekit_api_key
+  end
+
+  def livekit_api_secret
+    Leaf::WhatsappCalling::MediaConfig.livekit_api_secret
+  end
+
+  def connector_url
+    Leaf::WhatsappCalling::MediaConfig.connector_url
+  end
+
+  def connector_token
+    Leaf::WhatsappCalling::MediaConfig.connector_token
+  end
+
+  def recording_directory
+    Leaf::WhatsappCalling::MediaConfig.recording_directory
   end
 end
