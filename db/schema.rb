@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_14_130124) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_26_030734) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1494,6 +1494,82 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_14_130124) do
     t.datetime "updated_at", null: false
     t.jsonb "settings", default: {}
     t.text "shopify_refresh_token"
+  end
+
+  create_table "kanban_board_agents", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "board_id", null: false
+    t.bigint "user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_kanban_board_agents_on_account_id"
+    t.index ["board_id", "user_id"], name: "index_kanban_board_agents_on_board_id_and_user_id", unique: true
+  end
+
+  create_table "kanban_board_inboxes", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "board_id", null: false
+    t.bigint "inbox_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_kanban_board_inboxes_on_account_id"
+    t.index ["board_id"], name: "index_kanban_board_inboxes_on_board_id"
+    t.index ["inbox_id"], name: "index_kanban_board_inboxes_on_inbox_id", unique: true
+  end
+
+  create_table "kanban_boards", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", null: false
+    t.text "description"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_kanban_boards_on_account_id"
+  end
+
+  create_table "kanban_steps", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "board_id", null: false
+    t.string "name", null: false
+    t.string "description", limit: 120
+    t.string "color", default: "#1f93ff", null: false
+    t.boolean "cancelled", default: false, null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_kanban_steps_on_account_id"
+    t.index ["board_id", "position"], name: "index_kanban_steps_on_board_id_and_position"
+  end
+
+  create_table "kanban_task_conversations", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "task_id", null: false
+    t.bigint "conversation_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_kanban_task_conversations_on_account_id"
+    t.index ["conversation_id"], name: "index_kanban_task_conversations_on_conversation_id", unique: true
+    t.index ["task_id"], name: "index_kanban_task_conversations_on_task_id"
+  end
+
+  create_table "kanban_tasks", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "board_id", null: false
+    t.bigint "board_step_id", null: false
+    t.string "title", null: false
+    t.text "description"
+    t.string "priority"
+    t.string "status", default: "open", null: false
+    t.decimal "value", precision: 12, scale: 2
+    t.datetime "start_date"
+    t.datetime "due_date"
+    t.jsonb "custom_attributes", default: {}, null: false
+    t.jsonb "labels", default: [], null: false
+    t.jsonb "assigned_agent_ids", default: [], null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_kanban_tasks_on_account_id"
+    t.index ["board_id", "board_step_id", "position"], name: "index_kanban_tasks_on_board_id_and_board_step_id_and_position"
   end
 
   create_table "labels", force: :cascade do |t|

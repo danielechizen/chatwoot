@@ -552,6 +552,20 @@ Rails.application.routes.draw do
           end
 
           resources :redirect_tokens, only: [:create]
+          namespace :kanban do
+            resources :boards, only: [:index, :show, :create, :update, :destroy] do
+              member do
+                post :update_inboxes
+                post :update_agents
+              end
+              resources :steps, only: [:index, :show, :create, :update, :destroy]
+            end
+            resources :tasks, only: [:index, :show, :create, :update, :destroy] do
+              member do
+                post :move
+              end
+            end
+          end
           resources :upload, only: [:create]
         end
       end

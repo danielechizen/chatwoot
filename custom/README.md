@@ -4,7 +4,15 @@ Sync-friendly sidebar integration. The dashboard and the HTTP controller speak o
 
 ## Core files this fork touches
 
-- `config/application.rb` — eager-loads `custom/app/controllers` and `custom/app/services` when those directories exist, as separate Zeitwerk roots. While the application class loads, it requires `custom/lib/custom.rb` so `module Custom` exists before `prepend_mod_with`, then requires `custom/config/initializers/branding.rb`. That directory is not an autoload path. The require is the seam.
+- `config/application.rb` — eager-loads `custom/app/controllers`, `custom/app/services`, `custom/app/models`, `custom/app/policies`, `custom/app/presenters`, and `custom/app/listeners` when those directories exist, as separate Zeitwerk roots. It also adds `custom/db/migrate`. While the application class loads, it requires `custom/lib/custom.rb` so `module Custom` exists before `prepend_mod_with`, then requires `custom/config/initializers/branding.rb` and `custom/config/initializers/kanban.rb`. That directory is not an autoload path. The require is the seam.
+- `config/routes.rb` — Kanban API under `/api/v1/accounts/:account_id/kanban/`: boards, `boards/:id/steps`, `boards/:id/update_inboxes`, `boards/:id/update_agents`, tasks, `tasks/:id`, and `POST tasks/:id/move`.
+- `app/views/api/v1/conversations/partials/_conversation.json.jbuilder` — conversation payload includes `kanban_task`.
+- `app/javascript/dashboard/routes/dashboard/dashboard.routes.js` — Kanban board route.
+- `app/javascript/dashboard/components-next/sidebar/Sidebar.vue` — Kanban menu entry.
+- `app/javascript/dashboard/composables/useUISettings.js` and `app/javascript/dashboard/routes/dashboard/conversation/ContactPanel.vue` — conversation sidebar block for the card step.
+- `app/javascript/dashboard/helper/actionCable.js` — `kanban.task.updated` and `kanban.task.deleted`.
+- `vite.shared.ts` — `custom` alias for `custom/app/javascript`.
+- `app/javascript/dashboard/i18n/locale/en/kanban.json`, `en/settings.json`, and `en/conversation.json` — English Kanban strings.
 - `app/views/widgets/show.html.erb` — `disableBranding: true`. The widget hides the Chatwoot mark without turning on the `disable_branding` feature. The help center footer is unchanged.
 - `config/initializers/01_inject_enterprise_edition_module.rb` — `const_get_maybe_false` must return nil, not false, when the receiver is not a module or the constant is missing. `&&` used to return boolean false, and the next lookup called `const_defined?` on that false. `const_defined?(name, false)` does not trigger Zeitwerk, so `Enterprise` can be missing at that moment too.
 - `config/routes.rb` — Leaf routes under `integrations/leaf`: `GET customer`, `GET invoices`, `POST payment`, `POST unblock`, `POST disconnect`, `POST clear_mac`, `POST test`. Redirect token routes: `POST /api/v1/accounts/:account_id/redirect_tokens` and `POST /api/v1/widget/redirect_token`.
@@ -26,12 +34,21 @@ Sync-friendly sidebar integration. The dashboard and the HTTP controller speak o
 - `public/dashboard/images/integrations/leaf_admin.png` — light logo.
 - `public/dashboard/images/integrations/leaf_admin-dark.png` — dark logo.
 
+## Kanban
+
+The agent does not store the funnel. It calls this API with the administrator `Api-Access-Token`. Create and update bodies wrap `board`, `step`, or `task`. Move is `POST /kanban/tasks/:id/move` with `board_step_id` and optional `insert_before_task_id`. `GET /conversations/:id` includes `kanban_task` with the board, current step, and card fields used by `kanban_move_card` and `update_kanban_task`. Binding an inbox to a board creates a card when a conversation starts on that inbox. One conversation has one card.
+
 ## New code
 
 - `custom/lib/custom.rb` — empty `module Custom`, required at boot. Leaf code stays under `Leaf::`. The initializer must still return nil rather than false when a `Custom::` or `Enterprise::` constant is missing.
 - `custom/app/services/custom/branding.rb` — `Custom::Branding.apply!`
 - `custom/config/initializers/branding.rb` — applies branding once per process and prepends the plan reset hook
-- `custom/bin/check_seams.rb` — checks the fork seams after an upstream merge, including Leaf boot, branding, redirect tokens, WhatsApp CTA delivery, and the widget conversation thread
+- `custom/bin/check_seams.rb` — checks the fork seams after an upstream merge
+- `custom/config/initializers/kanban.rb` — prepends Kanban conversation payload, account associations, and ActionCable handlers
+- `custom/db/migrate/20261226030733_create_kanban_tables.rb` — boards, steps, and tasks
+- `custom/db/migrate/20261226030734_create_kanban_join_tables.rb` — inbox and agent bindings, conversation links
+- `custom/app/javascript/kanban/` — board with drag and drop, conversation sidebar card, ActionCable handlers
+- `custom/app/javascript/api/kanban.js` — dashboard Kanban client, including Leaf boot, branding, redirect tokens, WhatsApp CTA delivery, and the widget conversation thread
 - `public/brand-assets/leaf/logo.png`, `logo_dark.png`, `logo_thumbnail.png`, and `favicon.png` — Leaf Agent marks. The original files in `public/brand-assets/` and `public/favicon-*.png` stay untouched.
 - `custom/app/controllers/api/v1/accounts/integrations/leaf_controller.rb`
 - `custom/app/services/leaf/client.rb`

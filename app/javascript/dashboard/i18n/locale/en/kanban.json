@@ -1,0 +1,23 @@
+{
+  "KANBAN": {
+    "TITLE": "Kanban",
+    "EMPTY": "Create a board to start tracking conversations.",
+    "LOAD_ERROR": "Could not load the Kanban board.",
+    "SAVE_ERROR": "Could not save the Kanban change.",
+    "MOVE_ERROR": "Could not move the card.",
+    "BOARD_NAME": "Board name",
+    "CREATE_BOARD": "Create board",
+    "STEP_NAME": "Step name",
+    "CREATE_STEP": "Add step",
+    "TASK_TITLE": "Card title",
+    "CREATE_TASK": "Add card",
+    "SIDEBAR": {
+      "EMPTY": "This conversation is not on a Kanban board.",
+      "BOARD": "Board",
+      "CARD": "Card",
+      "STEP": "Step",
+      "LOAD_ERROR": "Could not load the Kanban card.",
+      "MOVE_ERROR": "Could not move the Kanban card."
+    }
+  }
+}
