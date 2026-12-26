@@ -43,11 +43,17 @@ describe('RustdeskRemoteAccessButton', () => {
   beforeEach(() => {
     RustdeskAPI.getSettings.mockResolvedValue({ data: { configured: true } });
     RustdeskAPI.createSession.mockResolvedValue({
-      data: { session: { remote_id: '123456789' } },
+      data: {
+        session: {
+          remote_id: '123456789',
+          connect_url:
+            'rustdesk://connection/new/123456789@rustdesk.example.com?key=public-key-value&password=one-time-secret',
+        },
+      },
     });
   });
 
-  it('starts a session with the remote ID and password from the operator', async () => {
+  it('starts a session and shows the connect screen for the subscriber computer', async () => {
     const wrapper = mountButton();
     await wrapper.find('button').trigger('click');
     await flushPromises();
@@ -66,6 +72,15 @@ describe('RustdeskRemoteAccessButton', () => {
     expect(dispatch).toHaveBeenCalledWith('syncActiveConversationMessages', {
       conversationId: 7,
     });
+    expect(wrapper.text()).toContain('CONVERSATION.HEADER.RUSTDESK.COPY_ID');
+
+    await wrapper.find('[data-testid="rustdesk-dialog"]').trigger('submit');
+    await flushPromises();
+
+    expect(document.querySelector('iframe')?.getAttribute('src')).toContain(
+      'rustdesk://connection/new/123456789'
+    );
+    document.querySelector('iframe')?.remove();
   });
 
   it('sends the generated client setup link to the subscriber', async () => {

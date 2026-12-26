@@ -1,7 +1,7 @@
 class Rustdesk::SessionCreator
   REMOTE_ID_FORMAT = /\A[0-9A-Za-z_-]{3,64}\z/
 
-  Result = Struct.new(:session, :error, keyword_init: true) do
+  Result = Struct.new(:session, :connect_url, :error, keyword_init: true) do
     def success?
       error.nil?
     end
@@ -27,10 +27,11 @@ class Rustdesk::SessionCreator
     session = nil
     ActiveRecord::Base.transaction do
       session = create_session(setting)
-      write_subscriber_message(setting, session, setup_url)
+      write_subscriber_message(session, setup_url)
       write_private_note(session)
     end
-    Result.new(session: session)
+    connect_url = Rustdesk::ConnectUrl.new(setting, session.remote_id, @password).to_s
+    Result.new(session: session, connect_url: connect_url)
   end
 
   private
@@ -45,10 +46,9 @@ class Rustdesk::SessionCreator
     )
   end
 
-  def write_subscriber_message(_setting, session, setup_url)
+  def write_subscriber_message(session, setup_url)
     content = I18n.t(
       'rustdesk.subscriber_message',
-      remote_id: session.remote_id,
       setup_url: setup_url,
       expires_at: formatted_expiry(session)
     )
@@ -66,7 +66,7 @@ class Rustdesk::SessionCreator
   end
 
   def formatted_expiry(session)
-    session.expires_at.utc.iso8601
+    session.expires_at.in_time_zone.strftime(I18n.t('rustdesk.expiry_format'))
   end
 
   def failure(code)

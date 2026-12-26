@@ -8,7 +8,7 @@ class Rustdesk::ClientSetupsController < PublicController
   def show
     return unless load_setup
 
-    render :show, layout: false
+    I18n.with_locale(setup_locale) { render :show, layout: false }
   end
 
   def script
@@ -30,5 +30,9 @@ class Rustdesk::ClientSetupsController < PublicController
 
     render plain: I18n.t('rustdesk.setup_page.missing'), status: :not_found
     false
+  end
+
+  def setup_locale
+    @setting.account.locale
   end
 end

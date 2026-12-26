@@ -1,0 +1,22 @@
+{
+  "RUSTDESK_SETTINGS": {
+    "TITLE": "Acesso remoto",
+    "DESCRIPTION": "Salve o servidor de ID do RustDesk, a chave pública e a duração da sessão desta conta.",
+    "LOADING": "Carregando as configurações de acesso remoto",
+    "HBBS_HOST": "Host do servidor de ID",
+    "HBBS_HOST_PLACEHOLDER": "rustdesk.exemplo.com",
+    "PUBLIC_KEY": "Chave pública",
+    "PUBLIC_KEY_PLACEHOLDER": "Chave pública gerada pelo hbbs",
+    "EXPIRY": "Duração da sessão (minutos)",
+    "EXPIRY_HELP": "Entre 5 e 480 minutos.",
+    "NO_SESSION_API": "O atendente pede ao assinante o ID e a senha de uso único que aparecem no RustDesk e depois abre a conexão neste computador.",
+    "CLIENT_SETUP": "Os atendentes podem enviar o script de instalação. O script já contém este servidor de ID e esta chave pública. O computador do atendente também precisa do RustDesk apontando para este mesmo servidor.",
+    "CLIENT_SETUP_URL": "Link de instalação do cliente",
+    "COPY_SETUP_URL": "Copiar link de instalação",
+    "COPY_SETUP_SUCCESS": "Link de instalação copiado.",
+    "SAVE": "Salvar configurações",
+    "SAVE_SUCCESS": "Configurações de acesso remoto salvas.",
+    "SAVE_ERROR": "Não foi possível salvar as configurações de acesso remoto.",
+    "LOAD_ERROR": "Não foi possível carregar as configurações de acesso remoto."
+  }
+}

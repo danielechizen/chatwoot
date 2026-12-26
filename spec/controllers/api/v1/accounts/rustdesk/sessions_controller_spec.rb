@@ -49,16 +49,25 @@ RSpec.describe 'RustDesk remote access sessions', type: :request do
       end
     end
 
-    it 'does not return the password in the session payload' do
+    it 'returns a connect URL for the agent and keeps the password out of later reads' do
       configure_rustdesk
       start_remote_session
 
-      expect(response.parsed_body['session']['expired']).to be(false)
-      expect(response.parsed_body['session']).not_to have_key('password')
+      session_payload = response.parsed_body['session']
+      expect(session_payload).not_to have_key('password')
+      expect(session_payload['connect_url']).to eq(
+        'rustdesk://connection/new/123456789@rustdesk.example.com?key=public-key-value&password=one-time-secret'
+      )
+
+      get "/api/v1/accounts/#{account.id}/rustdesk/session",
+          params: { conversation_id: conversation.display_id.to_s },
+          headers: admin_headers
+
+      expect(response.parsed_body['session'].keys).not_to include('password', 'connect_url')
       expect(response.body).not_to include(session_password)
     end
 
-    it 'sends the remote ID to the subscriber and keeps the password in a private note' do
+    it 'asks the subscriber to accept the connection and keeps the password in a private note' do
       configure_rustdesk
 
       start_remote_session
@@ -66,9 +75,9 @@ RSpec.describe 'RustDesk remote access sessions', type: :request do
       public_message = conversation.messages.outgoing.where(private: false).last
       private_note = conversation.messages.outgoing.where(private: true).last
 
-      expect(public_message.content).to include('123456789')
+      expect(public_message.content).to include('Keep RustDesk open and accept the connection')
       expect(public_message.content).to include('https://app.example.com/rustdesk/setup/')
-      expect(public_message.content).not_to include('rustdesk.example.com', 'public-key-value', session_password)
+      expect(public_message.content).not_to include('123456789', 'rustdesk.example.com', 'public-key-value', session_password)
       expect(private_note.content).to include(session_password, '123456789')
       expect(private_note.private).to be(true)
     end
