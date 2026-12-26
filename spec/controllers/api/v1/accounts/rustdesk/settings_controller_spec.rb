@@ -1,0 +1,57 @@
+require 'rails_helper'
+
+RSpec.describe 'RustDesk remote access settings', type: :request do
+  let(:account) { create(:account) }
+  let(:admin) { create(:user, account: account, role: :administrator) }
+  let(:agent) { create(:user, account: account, role: :agent) }
+
+  describe 'PATCH /api/v1/accounts/:account_id/rustdesk/settings' do
+    it 'stores the ID server, public key, and session expiry' do
+      patch "/api/v1/accounts/#{account.id}/rustdesk/settings",
+            params: {
+              hbbs_host: 'rustdesk.example.com',
+              public_key: 'public-key-value',
+              session_expiry_minutes: 20
+            },
+            headers: { api_access_token: admin.access_token.token },
+            as: :json
+
+      expect(response).to have_http_status(:ok)
+      setting = Rustdesk::Setting.find_by!(account_id: account.id)
+      expect(setting.hbbs_host).to eq('rustdesk.example.com')
+      expect(setting.public_key).to eq('public-key-value')
+      expect(setting.session_expiry_minutes).to eq(20)
+      expect(response.parsed_body['configured']).to be(true)
+    end
+
+    it 'does not return the public key to an agent' do
+      Rustdesk::Setting.create!(
+        account: account,
+        hbbs_host: 'rustdesk.example.com',
+        public_key: 'public-key-value',
+        session_expiry_minutes: 30
+      )
+
+      get "/api/v1/accounts/#{account.id}/rustdesk/settings",
+          headers: { api_access_token: agent.access_token.token }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to eq('configured' => true)
+      expect(response.body).not_to include('public-key-value')
+    end
+
+    it 'rejects settings updates from an agent' do
+      patch "/api/v1/accounts/#{account.id}/rustdesk/settings",
+            params: {
+              hbbs_host: 'rustdesk.example.com',
+              public_key: 'public-key-value',
+              session_expiry_minutes: 20
+            },
+            headers: { api_access_token: agent.access_token.token },
+            as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(Rustdesk::Setting.count).to eq(0)
+    end
+  end
+end
