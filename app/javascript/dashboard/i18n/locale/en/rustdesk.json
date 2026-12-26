@@ -1,0 +1,18 @@
+{
+  "RUSTDESK_SETTINGS": {
+    "TITLE": "Remote access",
+    "DESCRIPTION": "Store the self-hosted RustDesk ID server, public key, and session expiry for this account.",
+    "LOADING": "Loading remote access settings",
+    "HBBS_HOST": "ID server host",
+    "HBBS_HOST_PLACEHOLDER": "rustdesk.example.com",
+    "PUBLIC_KEY": "Public key",
+    "PUBLIC_KEY_PLACEHOLDER": "Public key from hbbs",
+    "EXPIRY": "Session expiry (minutes)",
+    "EXPIRY_HELP": "Between 5 and 480 minutes.",
+    "NO_SESSION_API": "This RustDesk server does not create a one-time session. The agent enters the remote ID and password shown on the subscriber client.",
+    "SAVE": "Save settings",
+    "SAVE_SUCCESS": "Remote access settings saved.",
+    "SAVE_ERROR": "Could not save remote access settings.",
+    "LOAD_ERROR": "Could not load remote access settings."
+  }
+}

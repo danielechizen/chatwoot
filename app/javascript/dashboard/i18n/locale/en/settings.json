@@ -444,6 +444,7 @@
     },
     "DOCS": "Read docs",
     "SECURITY": "Security",
+    "REMOTE_ACCESS": "Remote access",
     "CAPTAIN_AI": "Captain",
     "CONVERSATION_WORKFLOW": "Conversation Workflow",
     "COPILOT": "Copilot"

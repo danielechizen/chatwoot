@@ -17,7 +17,7 @@ Sync-friendly sidebar integration. The dashboard and the HTTP controller speak o
 - `app/javascript/dashboard/i18n/locale/en/kanban.json`, `en/settings.json`, and `en/conversation.json` — English Kanban strings.
 - `app/views/widgets/show.html.erb` — `disableBranding: true`. The widget hides the Chatwoot mark without turning on the `disable_branding` feature. The help center footer is unchanged.
 - `config/initializers/01_inject_enterprise_edition_module.rb` — `const_get_maybe_false` must return nil, not false, when the receiver is not a module or the constant is missing. `&&` used to return boolean false, and the next lookup called `const_defined?` on that false. `const_defined?(name, false)` does not trigger Zeitwerk, so `Enterprise` can be missing at that moment too.
-- `config/routes.rb` — Leaf routes under `integrations/leaf`: `GET customer`, `GET invoices`, `POST payment`, `POST unblock`, `POST disconnect`, `POST clear_mac`, `POST test`. Redirect token routes: `POST /api/v1/accounts/:account_id/redirect_tokens` and `POST /api/v1/widget/redirect_token`.
+- `config/routes.rb` — Leaf routes under `integrations/leaf`: `GET customer`, `GET invoices`, `POST payment`, `POST unblock`, `POST disconnect`, `POST clear_mac`, `POST test`. Redirect token routes: `POST /api/v1/accounts/:account_id/redirect_tokens` and `POST /api/v1/widget/redirect_token`. RustDesk routes: `GET/PATCH /api/v1/accounts/:account_id/rustdesk/settings` and `GET/POST /api/v1/accounts/:account_id/rustdesk/session`.
 - `config/initializers/cors.rb` — CORS for `POST /api/v1/widget/redirect_token`.
 - `app/javascript/entrypoints/sdk.js`, `app/javascript/sdk/IFrameHelper.js`, and `app/javascript/sdk/redirectToken.js` — read the redirect fragment, resolve the token, and open the website widget as that contact.
 - `app/presenters/conversations/event_data_presenter.rb` — webhook payload carries `redirect_origin_display_id` when the conversation stored that key.
@@ -30,6 +30,11 @@ Sync-friendly sidebar integration. The dashboard and the HTTP controller speak o
 - `config/locales/pt_BR.yml` — Portuguese `integration_apps.leaf_admin` copy.
 - `app/javascript/dashboard/composables/useUISettings.js` — `leaf_customer` is the first default sidebar item. A saved order that omits it gets the item inserted at the front. The contact sidebar is open when `is_contact_sidebar_open` is unset, and a saved `false` stays closed.
 - `app/javascript/dashboard/routes/dashboard/conversation/ContactPanel.vue` — one accordion, shown when the conversation inbox is one of the enabled `leaf_admin` inbox hooks. The accordion is open when `is_leaf_customer_open` is unset.
+- `app/javascript/dashboard/components/widgets/conversation/ConversationHeader.vue` — Remote access button that starts a RustDesk session on the open conversation.
+- `app/javascript/dashboard/routes/dashboard/settings/settings.routes.js` — administrator route `settings/rustdesk`.
+- `app/javascript/dashboard/components-next/sidebar/Sidebar.vue` — Settings entry for remote access.
+- `app/javascript/dashboard/i18n/locale/en/conversation.json` and `app/javascript/dashboard/i18n/locale/en/settings.json` — English remote-access strings.
+- `config/locales/en.yml` — English subscriber message and private-note copy.
 - `app/javascript/dashboard/routes/dashboard/settings/integrations/LeafHookSettings.vue` — lists one row per Leaf system, the same layout as the webhook list: system URL, selected inboxes, and edit and delete actions. Add integration opens another URL, key, and inbox selection. An inbox already used by one system is not offered to the others.
 - `app/javascript/dashboard/i18n/locale/en/conversation.json` — English sidebar strings.
 - `app/javascript/dashboard/i18n/locale/pt_BR/conversation.json` — Portuguese sidebar strings.
@@ -45,12 +50,12 @@ The agent does not store the funnel. It calls this API with the administrator `A
 - `custom/lib/custom.rb` — empty `module Custom`, required at boot. Leaf code stays under `Leaf::`. The initializer must still return nil rather than false when a `Custom::` or `Enterprise::` constant is missing.
 - `custom/app/services/custom/branding.rb` — `Custom::Branding.apply!`
 - `custom/config/initializers/branding.rb` — applies branding once per process and prepends the plan reset hook
-- `custom/bin/check_seams.rb` — checks the fork seams after an upstream merge
+- `custom/bin/check_seams.rb` — checks the fork seams after an upstream merge, including Kanban, Leaf boot, branding, redirect tokens, WhatsApp CTA delivery, the widget conversation thread, and RustDesk remote access
 - `custom/config/initializers/kanban.rb` — prepends Kanban conversation payload, account associations, and ActionCable handlers
 - `custom/db/migrate/20261226030733_create_kanban_tables.rb` — boards, steps, and tasks
 - `custom/db/migrate/20261226030734_create_kanban_join_tables.rb` — inbox and agent bindings, conversation links
 - `custom/app/javascript/kanban/` — board with drag and drop, conversation sidebar card, ActionCable handlers
-- `custom/app/javascript/api/kanban.js` — dashboard Kanban client, including Leaf boot, branding, redirect tokens, WhatsApp CTA delivery, and the widget conversation thread
+- `custom/app/javascript/api/kanban.js` — dashboard Kanban client
 - `public/brand-assets/leaf/logo.png`, `logo_dark.png`, `logo_thumbnail.png`, and `favicon.png` — Leaf Agent marks. The original files in `public/brand-assets/` and `public/favicon-*.png` stay untouched.
 - `custom/app/controllers/api/v1/accounts/integrations/leaf_controller.rb`
 - `custom/app/services/leaf/client.rb`
@@ -62,6 +67,13 @@ The agent does not store the funnel. It calls this API with the administrator `A
 - `app/javascript/dashboard/api/leaf.js`
 - `app/javascript/dashboard/components-next/leaf/LeafCustomerPanel.vue`
 - `custom/app/services/leaf/contact_attribute.rb` — creates the contact attribute `cpf_cnpj` when it is missing
+- `custom/app/models/rustdesk/setting.rb` and `custom/app/models/rustdesk/session.rb` — account RustDesk settings and conversation sessions
+- `custom/app/services/rustdesk/session_creator.rb` — records an operator-entered session, messages the subscriber, and writes the password in a private note
+- `custom/app/controllers/api/v1/accounts/rustdesk/settings_controller.rb` and `sessions_controller.rb`
+- `app/javascript/dashboard/api/rustdesk.js`
+- `app/javascript/dashboard/components-next/rustdesk/RustdeskRemoteAccessButton.vue`
+- `app/javascript/dashboard/routes/dashboard/settings/rustdesk/` — settings page
+- `db/migrate/20261226035002_create_rustdesk_remote_access.rb`
 
 `Leaf::Client.build` uses `Leaf::HttpAdapter` (`system_url` + `/api/v2`, header `x-auth-header`). TLS verification is off only for those Leaf requests. `Leaf::MockAdapter` stays in the repo and is not used for an enabled hook. `POST test` calls `GET /integrations/contracts?limit=1`. The controller requires an enabled `Integrations::Hook` with `app_id` `leaf_admin`.
 
@@ -99,6 +111,10 @@ Stable 422 codes from the controller: `leaf_admin_not_enabled`, `unknown_method`
 `Leaf::MockAdapter` stays in the repo and is not used for an enabled hook. Its cache, when the class is used directly, still lives in `Rails.cache`.
 
 `leaf_admin` is an inbox hook with `allow_multiple_hooks`. Each registration has its own `system_url`, `api_key`, and one or more inboxes. A conversation uses the enabled hook whose inbox is that conversation's inbox, so two systems on the same account stay separate. An inbox cannot belong to two registrations. The settings page adds a second registration without changing the URL already stored on the first. `POST test` uses the URL and key in that form. A blank key falls back to the saved hook with that same URL. The migration `RelateLeafAdminHooksToAllInboxes` still copies each existing enabled account-level hook onto every inbox of that account, keeping that hook's URL, and disables the original.
+
+## Remote access
+
+Self-hosted RustDesk (`hbbs`/`hbbr`) has no API that creates a one-time remote session. Chatwoot records the session with the remote ID and password the agent reads from the subscriber client. The subscriber receives a public message with the remote ID, ID server, and public key so they can open the native client. The password is written only in a private note. The session belongs to the account, conversation, and agent, and expires after the configured minutes. Administrators store the ID server host, public key, and expiry under Settings → Remote access. Agents receive only whether remote access is configured. Session passwords never go to the frontend after submit.
 
 ## Branding
 

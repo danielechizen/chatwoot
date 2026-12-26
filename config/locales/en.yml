@@ -1320,3 +1320,6 @@ en:
         failure: "Could not disconnect %{name}'s connection."
         success_unnamed: 'Disconnect requested for the connection.'
         failure_unnamed: 'Could not disconnect the connection.'
+  rustdesk:
+    subscriber_message: 'Please open the RustDesk client. Remote ID: %{remote_id}. ID server: %{hbbs_host}. Key: %{public_key}. This session expires at %{expires_at}.'
+    private_note: 'Remote access session. Remote ID: %{remote_id}. Password: %{password}. Expires at: %{expires_at}.'

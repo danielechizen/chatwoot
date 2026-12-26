@@ -566,6 +566,10 @@ Rails.application.routes.draw do
               end
             end
           end
+          namespace :rustdesk do
+            resource :settings, only: [:show, :update]
+            resource :session, only: [:show, :create]
+          end
           resources :upload, only: [:create]
         end
       end

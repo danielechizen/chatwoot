@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_26_030734) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_26_035002) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1819,6 +1819,30 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_26_030734) do
     t.index ["account_id", "date", "dimension_type", "dimension_id", "metric"], name: "index_rollup_unique_key", unique: true
     t.index ["account_id", "dimension_type", "date"], name: "index_rollup_summary"
     t.index ["account_id", "metric", "date"], name: "index_rollup_timeseries"
+  end
+
+  create_table "rustdesk_sessions", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "conversation_id", null: false
+    t.bigint "user_id", null: false
+    t.string "remote_id", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_rustdesk_sessions_on_account_id"
+    t.index ["conversation_id", "created_at"], name: "index_rustdesk_sessions_on_conversation_id_and_created_at"
+    t.index ["conversation_id"], name: "index_rustdesk_sessions_on_conversation_id"
+    t.index ["user_id"], name: "index_rustdesk_sessions_on_user_id"
+  end
+
+  create_table "rustdesk_settings", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "hbbs_host", null: false
+    t.string "public_key", null: false
+    t.integer "session_expiry_minutes", default: 30, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_rustdesk_settings_on_account_id", unique: true
   end
 
   create_table "shopify_custom_apps", force: :cascade do |t|
