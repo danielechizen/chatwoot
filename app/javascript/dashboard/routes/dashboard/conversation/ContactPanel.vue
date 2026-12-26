@@ -28,6 +28,7 @@ import LinearIssuesList from 'dashboard/components/widgets/conversation/linear/I
 import LinearSetupCTA from 'dashboard/components/widgets/conversation/linear/LinearSetupCTA.vue';
 import StripeCustomer from 'dashboard/components/widgets/conversation/StripeCustomer.vue';
 import LeafCustomerPanel from 'dashboard/components-next/leaf/LeafCustomerPanel.vue';
+import ConversationKanbanPanel from 'custom/kanban/ConversationKanbanPanel.vue';
 
 const props = defineProps({
   conversationId: {
@@ -74,6 +75,15 @@ const isShopifyFeatureEnabled = computed(
 const leafIntegration = useFunctionGetter(
   'integrations/getIntegration',
   'leaf_admin'
+);
+
+const kanbanIntegration = useFunctionGetter(
+  'integrations/getIntegration',
+  'kanban'
+);
+
+const isKanbanEnabled = computed(() =>
+  Boolean(kanbanIntegration.value?.enabled)
 );
 
 const isLeafAdminEnabled = computed(() => {
@@ -332,6 +342,18 @@ onMounted(() => {
               "
             >
               <ShopifyOrdersList :contact-id="contactId" />
+            </AccordionItem>
+          </div>
+          <div v-else-if="element.name === 'kanban_step' && isKanbanEnabled">
+            <AccordionItem
+              :title="$t('CONVERSATION_SIDEBAR.ACCORDION.KANBAN_STEP')"
+              :is-open="isContactSidebarItemOpen('is_kanban_step_open')"
+              compact
+              @toggle="
+                value => toggleSidebarUIState('is_kanban_step_open', value)
+              "
+            >
+              <ConversationKanbanPanel :conversation-id="conversationId" />
             </AccordionItem>
           </div>
           <div

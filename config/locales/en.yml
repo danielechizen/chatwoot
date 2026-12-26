@@ -599,6 +599,10 @@ en:
       name: 'LeadSquared'
       short_description: 'Sync your contacts and conversations with LeadSquared CRM.'
       description: 'Sync your contacts and conversations with LeadSquared CRM. This integration automatically creates leads in LeadSquared when new contacts are added, and logs conversation activity to provide your sales team with complete context.'
+    kanban:
+      name: 'Kanban'
+      short_description: 'Track conversations as cards on a board.'
+      description: 'Turn on Kanban to follow each conversation as a card. Configure boards, stages, colors, inboxes, and who can see each board here. The board stays off until this integration is enabled.'
     leaf_admin:
       name: 'Leaf Admin'
       short_description: 'View connection, ONU, and open invoices in the conversation.'

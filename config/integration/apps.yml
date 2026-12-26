@@ -336,6 +336,12 @@ leadsquared:
       'conversation_activity_score',
       'transcript_activity_score',
     ]
+kanban:
+  id: kanban
+  logo: kanban.png
+  i18n_key: kanban
+  hook_type: account
+  allow_multiple_hooks: false
 leaf_admin:
   id: leaf_admin
   logo: leaf_admin.png
