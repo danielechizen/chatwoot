@@ -16,3 +16,23 @@ export const stepColorClasses = color => {
 
 export const nextStepColor = index =>
   KANBAN_STEP_COLORS[index % KANBAN_STEP_COLORS.length].value;
+
+const DEFAULT_CHANNEL_DOT_CLASS = 'bg-n-slate-9';
+
+export const CHANNEL_DOT_CLASSES = {
+  WhatsApp: 'bg-n-teal-9',
+  Group: 'bg-n-teal-9',
+  Instagram: 'bg-n-ruby-9',
+  Website: 'bg-n-blue-9',
+  Email: 'bg-n-amber-9',
+  Facebook: 'bg-n-blue-9',
+  Telegram: 'bg-n-blue-9',
+  Twitter: 'bg-n-blue-9',
+  TikTok: 'bg-n-slate-9',
+  SMS: 'bg-n-amber-9',
+  API: 'bg-n-slate-9',
+  Line: 'bg-n-teal-9',
+};
+
+export const channelDotClass = channel =>
+  CHANNEL_DOT_CLASSES[channel] || DEFAULT_CHANNEL_DOT_CLASS;

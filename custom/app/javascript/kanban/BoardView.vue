@@ -6,7 +6,7 @@ import { emitter } from 'shared/helpers/mitt';
 import Draggable from 'vuedraggable';
 import KanbanAPI from '../api/kanban';
 import { KANBAN_TASK_DELETED, KANBAN_TASK_UPDATED } from './cable';
-import { stepColorClasses } from './colors';
+import { channelDotClass, stepColorClasses } from './colors';
 import { useKanbanEnabled } from './useKanbanEnabled';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -298,7 +298,14 @@ onUnmounted(() => {
                   {{ element.preview }}
                 </p>
                 <div class="flex items-center justify-between gap-2">
-                  <span v-if="element.channel" class="text-xs text-n-slate-11">
+                  <span
+                    v-if="element.channel"
+                    class="inline-flex items-center gap-1 rounded-full bg-n-alpha-2 px-2 py-0.5 text-xs text-n-slate-11"
+                  >
+                    <span
+                      class="size-1.5 rounded-full shrink-0"
+                      :class="channelDotClass(element.channel)"
+                    />
                     {{ element.channel }}
                   </span>
                   <span
