@@ -1,7 +1,7 @@
 class Rustdesk::SessionCreator
   REMOTE_ID_FORMAT = /\A[0-9A-Za-z_-]{3,64}\z/
 
-  Result = Struct.new(:session, :connect_url, :error, keyword_init: true) do
+  Result = Struct.new(:session, :connect_url, :open_mode, :error, keyword_init: true) do
     def success?
       error.nil?
     end
@@ -31,7 +31,7 @@ class Rustdesk::SessionCreator
       write_private_note(session)
     end
     connect_url = Rustdesk::ConnectUrl.new(setting, session.remote_id, @password).to_s
-    Result.new(session: session, connect_url: connect_url)
+    Result.new(session: session, connect_url: connect_url, open_mode: setting.open_mode)
   end
 
   private

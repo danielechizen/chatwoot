@@ -41,11 +41,14 @@ const mountButton = () =>
 
 describe('RustdeskRemoteAccessButton', () => {
   beforeEach(() => {
-    RustdeskAPI.getSettings.mockResolvedValue({ data: { configured: true } });
+    RustdeskAPI.getSettings.mockResolvedValue({
+      data: { configured: true, open_mode: 'local' },
+    });
     RustdeskAPI.createSession.mockResolvedValue({
       data: {
         session: {
           remote_id: '123456789',
+          open_mode: 'local',
           connect_url:
             'rustdesk://connection/new/123456789@rustdesk.example.com?key=public-key-value&password=one-time-secret',
         },
@@ -81,6 +84,41 @@ describe('RustdeskRemoteAccessButton', () => {
       'rustdesk://connection/new/123456789'
     );
     document.querySelector('iframe')?.remove();
+  });
+
+  it('opens the RustDesk web client in a new tab', async () => {
+    RustdeskAPI.getSettings.mockResolvedValue({
+      data: { configured: true, open_mode: 'web' },
+    });
+    RustdeskAPI.createSession.mockResolvedValue({
+      data: {
+        session: {
+          remote_id: '123456789',
+          open_mode: 'web',
+          connect_url:
+            'https://rustdesk.com/web/#/123456789@rustdesk.example.com?key=public-key-value&password=one-time-secret',
+        },
+      },
+    });
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    const wrapper = mountButton();
+    await wrapper.find('button').trigger('click');
+    await flushPromises();
+
+    const inputs = wrapper.findAll('input');
+    await inputs[0].setValue('123456789');
+    await inputs[1].setValue('one-time-secret');
+    await wrapper.find('[data-testid="rustdesk-dialog"]').trigger('submit');
+    await flushPromises();
+    await wrapper.find('[data-testid="rustdesk-dialog"]').trigger('submit');
+    await flushPromises();
+
+    expect(open).toHaveBeenCalledWith(
+      'https://rustdesk.com/web/#/123456789@rustdesk.example.com?key=public-key-value&password=one-time-secret',
+      '_blank',
+      'noopener,noreferrer'
+    );
+    open.mockRestore();
   });
 
   it('sends the generated client setup link to the subscriber', async () => {

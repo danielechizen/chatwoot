@@ -20,7 +20,10 @@ class Api::V1::Accounts::Rustdesk::SettingsController < Api::V1::Accounts::BaseC
 
   def settings_payload
     setting = Rustdesk::Setting.find_by(account_id: Current.account.id)
-    payload = { configured: setting&.configured? || false }
+    payload = {
+      configured: setting&.configured? || false,
+      open_mode: setting&.open_mode || Rustdesk::Setting::DEFAULT_OPEN_MODE
+    }
     return payload unless Current.account_user.administrator?
 
     payload.merge(
@@ -32,11 +35,12 @@ class Api::V1::Accounts::Rustdesk::SettingsController < Api::V1::Accounts::BaseC
   end
 
   def setting_attributes
-    permitted = params.permit(:hbbs_host, :public_key, :session_expiry_minutes)
+    permitted = params.permit(:hbbs_host, :public_key, :session_expiry_minutes, :open_mode)
     {
       hbbs_host: permitted[:hbbs_host].to_s.strip,
       public_key: permitted[:public_key].to_s.strip,
-      session_expiry_minutes: permitted[:session_expiry_minutes]
+      session_expiry_minutes: permitted[:session_expiry_minutes],
+      open_mode: permitted[:open_mode].presence || Rustdesk::Setting::DEFAULT_OPEN_MODE
     }
   end
 end

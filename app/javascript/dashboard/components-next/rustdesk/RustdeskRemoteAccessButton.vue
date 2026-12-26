@@ -21,6 +21,7 @@ const dialogRef = ref(null);
 const remoteId = ref('');
 const password = ref('');
 const connectUrl = ref('');
+const openMode = ref('local');
 const sessionStarted = ref(false);
 const isSubmitting = ref(false);
 const isSendingSetup = ref(false);
@@ -32,11 +33,17 @@ const dialogTitle = computed(() =>
     ? t('CONVERSATION.HEADER.RUSTDESK.CONNECT_TITLE')
     : t('CONVERSATION.HEADER.RUSTDESK.TITLE')
 );
-const dialogDescription = computed(() =>
-  sessionStarted.value
-    ? t('CONVERSATION.HEADER.RUSTDESK.CONNECT_DESCRIPTION')
-    : t('CONVERSATION.HEADER.RUSTDESK.DESCRIPTION')
-);
+const dialogDescription = computed(() => {
+  if (sessionStarted.value) {
+    return openMode.value === 'web'
+      ? t('CONVERSATION.HEADER.RUSTDESK.CONNECT_DESCRIPTION_WEB')
+      : t('CONVERSATION.HEADER.RUSTDESK.CONNECT_DESCRIPTION');
+  }
+
+  return openMode.value === 'web'
+    ? t('CONVERSATION.HEADER.RUSTDESK.DESCRIPTION_WEB')
+    : t('CONVERSATION.HEADER.RUSTDESK.DESCRIPTION');
+});
 const confirmLabel = computed(() =>
   sessionStarted.value
     ? t('CONVERSATION.HEADER.RUSTDESK.OPEN_CONNECT')
@@ -55,8 +62,10 @@ const openDialog = async () => {
   try {
     const { data } = await RustdeskAPI.getSettings();
     configured.value = data.configured === true;
+    openMode.value = data.open_mode || 'local';
   } catch (error) {
     configured.value = false;
+    openMode.value = 'local';
   }
   dialogRef.value?.open();
 };
@@ -67,6 +76,11 @@ const closeDialog = () => {
 
 const openConnectUrl = () => {
   if (!connectUrl.value) return;
+
+  if (openMode.value === 'web') {
+    window.open(connectUrl.value, '_blank', 'noopener,noreferrer');
+    return;
+  }
 
   const frame = document.createElement('iframe');
   frame.style.display = 'none';
@@ -127,6 +141,7 @@ const submitSession = async () => {
       password.value
     );
     connectUrl.value = data.session.connect_url;
+    openMode.value = data.session.open_mode || openMode.value;
     sessionStarted.value = true;
     await store.dispatch('syncActiveConversationMessages', {
       conversationId: conversationId.value,

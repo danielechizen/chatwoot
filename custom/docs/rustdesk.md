@@ -2,7 +2,7 @@
 
 Chatwoot starts a support session from the conversation. The subscriber uses the native RustDesk client against a self-hosted `hbbs`/`hbbr` pair. The official RustDesk download does not know that server. Chatwoot generates an unattended setup script from the ID server host and public key stored for the account, then sends the subscriber a setup link.
 
-Self-hosted RustDesk has no API that creates a one-time session. The agent asks the subscriber for the ID and the one-time password shown on the subscriber screen, then Chatwoot opens that connection in RustDesk on the agent computer. The subscriber is asked to keep RustDesk open and accept the connection.
+Self-hosted RustDesk has no API that creates a one-time session. The agent asks the subscriber for the ID and the one-time password shown on the subscriber screen, then Chatwoot opens that connection. Settings → Remote access chooses whether the agent opens the RustDesk client on this computer or the RustDesk web client in a new tab. The subscriber is asked to keep RustDesk open and accept the connection.
 
 ## Run the server with Docker
 
@@ -27,8 +27,63 @@ Open these ports on the firewall:
 | 21116/TCP | `hbbs` | TCP hole punching and connection |
 | 21116/UDP | `hbbs` | ID registration and heartbeat |
 | 21117/TCP | `hbbr` | Relay |
+| 21118/TCP | `hbbs` | WebSocket for the web client |
+| 21119/TCP | `hbbr` | WebSocket relay for the web client |
 
-Leave 21118 and 21119 closed unless a web client is required. Port 21114 is the Pro web console and is unused on the open-source server.
+Ports 21115, 21116, and 21117 are required for the installed clients. Ports 21118 and 21119 are required only when agents open the web client. Keep 21118 and 21119 reachable only from the reverse proxy. `hbbs` and `hbbr` trust `X-Real-IP` and `X-Forwarded-For` on those ports, so a public exposure lets a client spoof its address. Port 21114 is the Pro web console and is unused on the open-source server.
+
+## Enable the web client with WSS
+
+The browser cannot talk to `hbbs` and `hbbr` over plain TCP. Put HTTPS in front of the ID server host and proxy the WebSocket ports:
+
+```nginx
+location /ws/id {
+    proxy_pass http://127.0.0.1:21118;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "Upgrade";
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 120s;
+}
+
+location /ws/relay {
+    proxy_pass http://127.0.0.1:21119;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "Upgrade";
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 120s;
+}
+```
+
+Chatwoot opens the public web client at `https://rustdesk.com/web/`. That page is a different origin from the ID server, so the reverse proxy must allow CORS from `rustdesk.com`:
+
+```nginx
+if ($http_origin ~* (https?://(www\.)?rustdesk\.com)) {
+    add_header Access-Control-Allow-Origin $http_origin always;
+    add_header Access-Control-Allow-Methods "GET, POST, PUT, DELETE, PATCH, OPTIONS" always;
+    add_header Access-Control-Allow-Headers "Origin, Content-Type, Accept, Authorization" always;
+    add_header Access-Control-Allow-Credentials true always;
+}
+
+if ($request_method = OPTIONS) {
+    add_header Access-Control-Allow-Origin $http_origin always;
+    add_header Access-Control-Allow-Methods "GET, POST, PUT, DELETE, PATCH, OPTIONS" always;
+    add_header Access-Control-Allow-Headers "Origin, Content-Type, Accept, Authorization" always;
+    add_header Access-Control-Allow-Credentials true always;
+    add_header Content-Length 0;
+    add_header Content-Type text/plain;
+    return 204;
+}
+```
+
+Use the ID server host name, not a bare IP address. The web client is only the agent side. The subscriber still needs the installed RustDesk client. See [RustDesk WSS and CORS](https://rustdesk.com/docs/en/self-host/rustdesk-server-pro/faq/).
 
 Read the public key after the first start:
 
@@ -44,7 +99,7 @@ Point DNS `rustdesk.example.com` at this host. Relay traffic uses the same host 
 
 1. Sign in as an administrator.
 2. Open Settings → Remote access.
-3. Save the ID server host, the public key, and the session expiry.
+3. Save the ID server host, the public key, the session expiry, and whether agents open the local client or the web client.
 4. Confirm `FRONTEND_URL` is the public Chatwoot URL. The setup link is built from that value.
 
 Agents receive only whether remote access is configured. The settings API returns the host, public key, and setup link to administrators.
@@ -78,22 +133,22 @@ The setup page is `/rustdesk/setup/:token`. The token is signed for the account.
 
 Each script follows the official client-deployment format: `rustdesk_cfg` holds the config string, then the script installs RustDesk and runs `--config`. Chatwoot builds that string from Settings → Remote access as reversed URL-safe Base64 of `{"host","relay","api","key"}`. See [RustDesk client deployment](https://rustdesk.com/docs/en/self-host/client-deployment/) and [client configuration](https://rustdesk.com/docs/en/self-host/client-configuration/).
 
-The agent machine also needs a client pointed at the same server. The administrator can open the same setup link from Settings → Remote access.
+If agents open the local client, the agent machine also needs RustDesk pointed at the same server. The administrator can open the same setup link from Settings → Remote access. The web client does not need that local install.
 
 ## Start a session
 
 1. The subscriber client is already using this server.
 2. The agent opens Remote access and asks the subscriber for the ID and the one-time password shown on the subscriber screen.
 3. The agent enters those values and clicks Connect.
-4. Chatwoot opens RustDesk on the agent computer with a `rustdesk://` connection URL for that ID, this ID server, and the one-time password.
+4. Chatwoot opens the connection chosen in Settings → Remote access. The local client uses a `rustdesk://` URL. The web client opens `https://rustdesk.com/web/` in a new tab. Both URLs include the subscriber ID, this ID server, the public key, and the one-time password.
 5. The subscriber receives a message asking them to keep RustDesk open and accept the connection. The message does not repeat the subscriber ID.
 6. The password is written in a private note for the agent. The session expires after the configured minutes.
 
-The agent computer needs RustDesk installed and pointed at the same server. The administrator can open the setup link from Settings → Remote access.
+The local client needs RustDesk installed on the agent computer and pointed at the same server. The web client needs the WSS setup above.
 
 ## What this does not do
 
 - It does not call a RustDesk API to mint a session. That API does not exist on `hbbs`/`hbbr`.
 - It does not ship a branded or preconfigured RustDesk build. Custom client generation is a Pro feature.
 - It does not put the session password in the subscriber message or in the setup script.
-- It does not embed a remote desktop viewer inside Chatwoot. The agent connects from the RustDesk client on the agent computer.
+- It does not embed a remote desktop viewer inside Chatwoot. The agent connects from the local RustDesk client or from the web client in a new tab.
