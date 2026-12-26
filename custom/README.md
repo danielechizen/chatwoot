@@ -7,7 +7,13 @@ Sync-friendly sidebar integration. The dashboard and the HTTP controller speak o
 - `config/application.rb` — eager-loads `custom/app/controllers` and `custom/app/services` when those directories exist, as separate Zeitwerk roots. While the application class loads, it requires `custom/lib/custom.rb` so `module Custom` exists before `prepend_mod_with`, then requires `custom/config/initializers/branding.rb`. That directory is not an autoload path. The require is the seam.
 - `app/views/widgets/show.html.erb` — `disableBranding: true`. The widget hides the Chatwoot mark without turning on the `disable_branding` feature. The help center footer is unchanged.
 - `config/initializers/01_inject_enterprise_edition_module.rb` — `const_get_maybe_false` must return nil, not false, when the receiver is not a module or the constant is missing. `&&` used to return boolean false, and the next lookup called `const_defined?` on that false. `const_defined?(name, false)` does not trigger Zeitwerk, so `Enterprise` can be missing at that moment too.
-- `config/routes.rb` — Leaf routes under `integrations/leaf`: `GET customer`, `GET invoices`, `POST payment`, `POST unblock`, `POST disconnect`, `POST clear_mac`, `POST test`.
+- `config/routes.rb` — Leaf routes under `integrations/leaf`: `GET customer`, `GET invoices`, `POST payment`, `POST unblock`, `POST disconnect`, `POST clear_mac`, `POST test`. Redirect token routes: `POST /api/v1/accounts/:account_id/redirect_tokens` and `POST /api/v1/widget/redirect_token`.
+- `config/initializers/cors.rb` — CORS for `POST /api/v1/widget/redirect_token`.
+- `app/javascript/entrypoints/sdk.js`, `app/javascript/sdk/IFrameHelper.js`, and `app/javascript/sdk/redirectToken.js` — read the redirect fragment, resolve the token, and open the website widget as that contact.
+- `app/presenters/conversations/event_data_presenter.rb` — webhook payload carries `redirect_origin_display_id` when the conversation stored that key.
+- `app/services/whatsapp/providers/whatsapp_cloud_service.rb` — text sends go through `WhatsappCloudTextDelivery`, which keeps the CTA button and the upstream `messaging_account_params`.
+- `app/javascript/widget/App.vue` and `app/javascript/widget/helpers/conversationRoute.js` — after messages load, an open widget on the home route with messages switches to the conversation thread.
+- `app/helpers/super_admin/features.yml` — the SAML card stays enabled only when the installation is Enterprise and the pricing plan is not `community`.
 - `config/integration/apps.yml` — `leaf_admin` catalog entry, `hook_type: inbox`, `allow_multiple_hooks: true`. `visible_properties` stays `system_url` only, so the API key is never returned to the browser.
 - `app/controllers/api/v1/accounts/integrations/hooks_controller.rb` — each `leaf_admin` registration has its own `system_url` and `api_key`. Create and update require `inbox_ids` for one or more inboxes of the account. A blank `api_key` on update keeps that registration's stored key. An inbox belongs to only one registration.
 - `config/locales/en.yml` — English `integration_apps.leaf_admin` copy.
@@ -25,7 +31,7 @@ Sync-friendly sidebar integration. The dashboard and the HTTP controller speak o
 - `custom/lib/custom.rb` — empty `module Custom`, required at boot. Leaf code stays under `Leaf::`. The initializer must still return nil rather than false when a `Custom::` or `Enterprise::` constant is missing.
 - `custom/app/services/custom/branding.rb` — `Custom::Branding.apply!`
 - `custom/config/initializers/branding.rb` — applies branding once per process and prepends the plan reset hook
-- `custom/bin/check_seams.rb` — checks the fork seams after an upstream merge
+- `custom/bin/check_seams.rb` — checks the fork seams after an upstream merge, including Leaf boot, branding, redirect tokens, WhatsApp CTA delivery, and the widget conversation thread
 - `public/brand-assets/leaf/logo.png`, `logo_dark.png`, `logo_thumbnail.png`, and `favicon.png` — Leaf Agent marks. The original files in `public/brand-assets/` and `public/favicon-*.png` stay untouched.
 - `custom/app/controllers/api/v1/accounts/integrations/leaf_controller.rb`
 - `custom/app/services/leaf/client.rb`

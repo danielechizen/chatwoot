@@ -24,7 +24,7 @@ class Whatsapp::Providers::WhatsappCloudTextDelivery < Whatsapp::Providers::Base
       body: {
         messaging_product: 'whatsapp',
         context: whatsapp_reply_context(message),
-        **recipient_params(phone_number),
+        **recipient_params(phone_number), **messaging_account_params,
         text: { body: message.outgoing_content },
         type: 'text'
       }.to_json
@@ -47,7 +47,7 @@ class Whatsapp::Providers::WhatsappCloudTextDelivery < Whatsapp::Providers::Base
     {
       messaging_product: 'whatsapp',
       recipient_type: 'individual',
-      **recipient_params(phone_number).except(:recipient_type),
+      **recipient_params(phone_number).except(:recipient_type), **messaging_account_params,
       type: 'interactive',
       interactive: {
         type: 'cta_url',
