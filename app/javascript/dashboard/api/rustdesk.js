@@ -27,6 +27,12 @@ class RustdeskAPI extends ApiClient {
       password,
     });
   }
+
+  sendClientSetup(conversationId) {
+    return axios.post(`${this.url}/client_setup`, {
+      conversation_id: String(conversationId),
+    });
+  }
 }
 
 export default new RustdeskAPI();

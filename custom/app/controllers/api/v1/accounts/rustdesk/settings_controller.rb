@@ -26,7 +26,8 @@ class Api::V1::Accounts::Rustdesk::SettingsController < Api::V1::Accounts::BaseC
     payload.merge(
       hbbs_host: setting&.hbbs_host.to_s,
       public_key: setting&.public_key.to_s,
-      session_expiry_minutes: setting&.session_expiry_minutes || Rustdesk::Setting::DEFAULT_EXPIRY_MINUTES
+      session_expiry_minutes: setting&.session_expiry_minutes || Rustdesk::Setting::DEFAULT_EXPIRY_MINUTES,
+      client_setup_url: setting&.configured? ? Rustdesk::ClientSetupUrl.for(Current.account).to_s : ''
     )
   end
 

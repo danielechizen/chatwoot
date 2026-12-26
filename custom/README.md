@@ -4,7 +4,7 @@ Sync-friendly sidebar integration. The dashboard and the HTTP controller speak o
 
 ## Core files this fork touches
 
-- `config/application.rb` — eager-loads `custom/app/controllers`, `custom/app/services`, `custom/app/models`, `custom/app/policies`, `custom/app/presenters`, and `custom/app/listeners` when those directories exist, as separate Zeitwerk roots. It also adds `custom/db/migrate`. While the application class loads, it requires `custom/lib/custom.rb` so `module Custom` exists before `prepend_mod_with`, then requires `custom/config/initializers/branding.rb` and `custom/config/initializers/kanban.rb`. That directory is not an autoload path. The require is the seam.
+- `config/application.rb` — eager-loads `custom/app/controllers`, `custom/app/services`, `custom/app/models`, `custom/app/policies`, `custom/app/presenters`, and `custom/app/listeners` when those directories exist, as separate Zeitwerk roots. It also adds `custom/db/migrate` and `custom/app/views`. While the application class loads, it requires `custom/lib/custom.rb` so `module Custom` exists before `prepend_mod_with`, then requires `custom/config/initializers/branding.rb` and `custom/config/initializers/kanban.rb`. That directory is not an autoload path. The require is the seam.
 - `config/routes.rb` — Kanban API under `/api/v1/accounts/:account_id/kanban/`: boards, `boards/:id/steps`, `boards/:id/update_inboxes`, `boards/:id/update_agents`, tasks, `tasks/:id`, and `POST tasks/:id/move`.
 - `app/views/api/v1/conversations/partials/_conversation.json.jbuilder` — conversation payload includes `kanban_task`.
 - `app/javascript/dashboard/routes/dashboard/dashboard.routes.js` — Kanban board route.
@@ -17,7 +17,8 @@ Sync-friendly sidebar integration. The dashboard and the HTTP controller speak o
 - `app/javascript/dashboard/i18n/locale/en/kanban.json`, `en/settings.json`, and `en/conversation.json` — English Kanban strings.
 - `app/views/widgets/show.html.erb` — `disableBranding: true`. The widget hides the Chatwoot mark without turning on the `disable_branding` feature. The help center footer is unchanged.
 - `config/initializers/01_inject_enterprise_edition_module.rb` — `const_get_maybe_false` must return nil, not false, when the receiver is not a module or the constant is missing. `&&` used to return boolean false, and the next lookup called `const_defined?` on that false. `const_defined?(name, false)` does not trigger Zeitwerk, so `Enterprise` can be missing at that moment too.
-- `config/routes.rb` — Leaf routes under `integrations/leaf`: `GET customer`, `GET invoices`, `POST payment`, `POST unblock`, `POST disconnect`, `POST clear_mac`, `POST test`. Redirect token routes: `POST /api/v1/accounts/:account_id/redirect_tokens` and `POST /api/v1/widget/redirect_token`. RustDesk routes: `GET/PATCH /api/v1/accounts/:account_id/rustdesk/settings` and `GET/POST /api/v1/accounts/:account_id/rustdesk/session`.
+- `config/application.rb` — adds `custom/app/views` to the view paths so the public RustDesk setup page can render from `custom/`.
+- `config/routes.rb` — Leaf routes under `integrations/leaf`: `GET customer`, `GET invoices`, `POST payment`, `POST unblock`, `POST disconnect`, `POST clear_mac`, `POST test`. Redirect token routes: `POST /api/v1/accounts/:account_id/redirect_tokens` and `POST /api/v1/widget/redirect_token`. RustDesk routes: `GET/PATCH /api/v1/accounts/:account_id/rustdesk/settings`, `GET/POST /api/v1/accounts/:account_id/rustdesk/session`, `POST /api/v1/accounts/:account_id/rustdesk/client_setup`, and public `GET /rustdesk/setup/:token` plus the generated scripts.
 - `config/initializers/cors.rb` — CORS for `POST /api/v1/widget/redirect_token`.
 - `app/javascript/entrypoints/sdk.js`, `app/javascript/sdk/IFrameHelper.js`, and `app/javascript/sdk/redirectToken.js` — read the redirect fragment, resolve the token, and open the website widget as that contact.
 - `app/presenters/conversations/event_data_presenter.rb` — webhook payload carries `redirect_origin_display_id` when the conversation stored that key.
@@ -69,7 +70,10 @@ The agent does not store the funnel. It calls this API with the administrator `A
 - `custom/app/services/leaf/contact_attribute.rb` — creates the contact attribute `cpf_cnpj` when it is missing
 - `custom/app/models/rustdesk/setting.rb` and `custom/app/models/rustdesk/session.rb` — account RustDesk settings and conversation sessions
 - `custom/app/services/rustdesk/session_creator.rb` — records an operator-entered session, messages the subscriber, and writes the password in a private note
-- `custom/app/controllers/api/v1/accounts/rustdesk/settings_controller.rb` and `sessions_controller.rb`
+- `custom/app/services/rustdesk/client_config.rb`, `client_setup_scripts.rb`, `client_setup_sender.rb`, `client_setup_token.rb`, and `client_setup_url.rb` — build the official-client config and the unattended install scripts from the saved host and public key
+- `custom/app/controllers/api/v1/accounts/rustdesk/settings_controller.rb`, `sessions_controller.rb`, and `client_setups_controller.rb`
+- `custom/app/controllers/rustdesk/client_setups_controller.rb` and `custom/app/views/rustdesk/client_setups/show.html.erb` — public setup page and script download
+- `custom/docs/rustdesk.md` and `custom/docs/rustdesk-compose.yml` — Docker server setup and client configuration
 - `app/javascript/dashboard/api/rustdesk.js`
 - `app/javascript/dashboard/components-next/rustdesk/RustdeskRemoteAccessButton.vue`
 - `app/javascript/dashboard/routes/dashboard/settings/rustdesk/` — settings page
@@ -114,7 +118,7 @@ Stable 422 codes from the controller: `leaf_admin_not_enabled`, `unknown_method`
 
 ## Remote access
 
-Self-hosted RustDesk (`hbbs`/`hbbr`) has no API that creates a one-time remote session. Chatwoot records the session with the remote ID and password the agent reads from the subscriber client. The subscriber receives a public message with the remote ID, ID server, and public key so they can open the native client. The password is written only in a private note. The session belongs to the account, conversation, and agent, and expires after the configured minutes. Administrators store the ID server host, public key, and expiry under Settings → Remote access. Agents receive only whether remote access is configured. Session passwords never go to the frontend after submit.
+Self-hosted RustDesk (`hbbs`/`hbbr`) has no API that creates a one-time remote session. Chatwoot records the session with the remote ID and password the agent reads from the subscriber client. The official RustDesk download does not include this server, so Chatwoot builds an unattended install script from the saved ID server host and public key and sends the subscriber a setup link. The password is written only in a private note. The session belongs to the account, conversation, and agent, and expires after the configured minutes. Administrators store the ID server host, public key, and expiry under Settings → Remote access. Agents receive only whether remote access is configured. Session passwords never go to the frontend after submit. Server and client setup are in `custom/docs/rustdesk.md`.
 
 ## Branding
 

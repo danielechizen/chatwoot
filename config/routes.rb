@@ -42,6 +42,12 @@ Rails.application.routes.draw do
     resource :slack_uploads, only: [:show]
   end
 
+  get '/rustdesk/setup/:token', to: 'rustdesk/client_setups#show', as: :rustdesk_client_setup
+  get '/rustdesk/setup/:token/:platform',
+      to: 'rustdesk/client_setups#script',
+      as: :rustdesk_client_setup_script,
+      constraints: { platform: /windows\.ps1|linux\.sh|macos\.sh/ }
+
   get '/health', to: 'health#show'
   get '/robots.txt', to: 'robots#show', format: false
   get '/api', to: 'api#index'
@@ -569,6 +575,7 @@ Rails.application.routes.draw do
           namespace :rustdesk do
             resource :settings, only: [:show, :update]
             resource :session, only: [:show, :create]
+            resource :client_setup, only: [:create]
           end
           resources :upload, only: [:create]
         end

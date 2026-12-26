@@ -14,6 +14,7 @@ const isSaving = ref(false);
 const hbbsHost = ref('');
 const publicKey = ref('');
 const sessionExpiryMinutes = ref(30);
+const clientSetupUrl = ref('');
 
 const loadSettings = async () => {
   isLoading.value = true;
@@ -22,6 +23,7 @@ const loadSettings = async () => {
     hbbsHost.value = data.hbbs_host || '';
     publicKey.value = data.public_key || '';
     sessionExpiryMinutes.value = data.session_expiry_minutes || 30;
+    clientSetupUrl.value = data.client_setup_url || '';
   } catch (error) {
     useAlert(t('RUSTDESK_SETTINGS.LOAD_ERROR'));
   } finally {
@@ -40,12 +42,20 @@ const saveSettings = async () => {
     hbbsHost.value = data.hbbs_host || '';
     publicKey.value = data.public_key || '';
     sessionExpiryMinutes.value = data.session_expiry_minutes || 30;
+    clientSetupUrl.value = data.client_setup_url || '';
     useAlert(t('RUSTDESK_SETTINGS.SAVE_SUCCESS'));
   } catch (error) {
     useAlert(t('RUSTDESK_SETTINGS.SAVE_ERROR'));
   } finally {
     isSaving.value = false;
   }
+};
+
+const copySetupUrl = async () => {
+  if (!clientSetupUrl.value) return;
+
+  await navigator.clipboard.writeText(clientSetupUrl.value);
+  useAlert(t('RUSTDESK_SETTINGS.COPY_SETUP_SUCCESS'));
 };
 
 onMounted(loadSettings);
@@ -88,6 +98,25 @@ onMounted(loadSettings);
         <p class="mb-0 text-sm text-n-slate-11">
           {{ t('RUSTDESK_SETTINGS.NO_SESSION_API') }}
         </p>
+        <p class="mb-0 text-sm text-n-slate-11">
+          {{ t('RUSTDESK_SETTINGS.CLIENT_SETUP') }}
+        </p>
+        <div v-if="clientSetupUrl" class="flex flex-col gap-2">
+          <Input
+            :model-value="clientSetupUrl"
+            :label="t('RUSTDESK_SETTINGS.CLIENT_SETUP_URL')"
+            disabled
+          />
+          <div>
+            <Button
+              type="button"
+              slate
+              faded
+              :label="t('RUSTDESK_SETTINGS.COPY_SETUP_URL')"
+              @click="copySetupUrl"
+            />
+          </div>
+        </div>
         <div>
           <Button
             type="submit"

@@ -24,6 +24,22 @@ RSpec.describe 'RustDesk remote access settings', type: :request do
       expect(response.parsed_body['configured']).to be(true)
     end
 
+    it 'returns the generated client setup link to an administrator' do
+      with_modified_env(FRONTEND_URL: 'https://app.example.com') do
+        patch "/api/v1/accounts/#{account.id}/rustdesk/settings",
+              params: {
+                hbbs_host: 'rustdesk.example.com',
+                public_key: 'public-key-value',
+                session_expiry_minutes: 20
+              },
+              headers: { api_access_token: admin.access_token.token },
+              as: :json
+      end
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['client_setup_url']).to start_with('https://app.example.com/rustdesk/setup/')
+    end
+
     it 'does not return the public key to an agent' do
       Rustdesk::Setting.create!(
         account: account,
