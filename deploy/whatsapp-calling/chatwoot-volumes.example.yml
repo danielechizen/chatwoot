@@ -1,0 +1,19 @@
+# Overlay for the Chatwoot Compose file.
+# Compose replaces a service volumes list when that service redefines volumes.
+# Keep storage_data and add the recordings volume. Do not list only recordings.
+# Point the recordings volume at the same named volume used by Egress.
+
+services:
+  rails:
+    volumes:
+      - storage_data:/app/storage
+      - leaf-whatsapp-recordings:/var/leaf/recordings
+  sidekiq:
+    volumes:
+      - storage_data:/app/storage
+      - leaf-whatsapp-recordings:/var/leaf/recordings
+
+volumes:
+  storage_data:
+  leaf-whatsapp-recordings:
+    external: true

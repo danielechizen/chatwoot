@@ -13,6 +13,8 @@ class Leaf::WhatsappCalling::SessionService
   def accept(call, agent)
     ensure_open_member!(call, agent)
     ensure_transfer_owner!(call, agent)
+    return token_payload(call, agent, can_publish: true, hidden: false) if call.in_progress? && call.agent_id == agent.id
+
     accept_on_meta!(call) if call.incoming? && call.status == 'ringing'
     connect_media!(call) if call.incoming?
     mark_answered!(call, agent)

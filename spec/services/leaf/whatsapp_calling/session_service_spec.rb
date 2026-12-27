@@ -98,4 +98,26 @@ RSpec.describe Leaf::WhatsappCalling::SessionService do
     expect(call.reload).to have_attributes(status: 'in_progress', agent_id: agent.id)
     expect(call.started_at).to be_present
   end
+
+  it 'returns a new token when the same agent accepts an answered call again' do
+    call = build_call(status: 'in_progress')
+    connector = instance_double(Leaf::WhatsappCalling::ConnectorClient)
+    graph = instance_double(Leaf::WhatsappCalling::GraphClient)
+    recorder = instance_double(Leaf::WhatsappCalling::Recorder)
+    allow(Leaf::WhatsappCalling::ConnectorClient).to receive(:new).and_return(connector)
+    allow(Leaf::WhatsappCalling::GraphClient).to receive(:new).and_return(graph)
+    allow(Leaf::WhatsappCalling::Recorder).to receive(:new).and_return(recorder)
+    allow(connector).to receive(:prepare_inbound)
+    allow(connector).to receive(:connect_media)
+    allow(connector).to receive(:announce)
+    allow(graph).to receive(:accept)
+    allow(recorder).to receive(:start)
+
+    payload = service.accept(call, agent)
+
+    expect(payload[:token]).to be_present
+    expect(graph).not_to have_received(:accept)
+    expect(connector).not_to have_received(:connect_media)
+    expect(recorder).not_to have_received(:start)
+  end
 end

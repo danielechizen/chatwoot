@@ -1,7 +1,9 @@
-import { Room, RoomEvent, Track } from 'livekit-client';
+import { ConnectionState, Room, RoomEvent, Track } from 'livekit-client';
 
 let room = null;
 let audioElements = [];
+let connectGeneration = 0;
+let connectChain = Promise.resolve();
 
 const clearAudio = () => {
   audioElements.forEach(element => {
@@ -10,30 +12,91 @@ const clearAudio = () => {
   audioElements = [];
 };
 
+const runExclusive = task => {
+  const next = connectChain.then(task, task);
+  connectChain = next.catch(() => {});
+  return next;
+};
+
+const attachRemoteAudio = track => {
+  if (track.kind !== Track.Kind.Audio) return;
+  const element = track.attach();
+  element.autoplay = true;
+  document.body.appendChild(element);
+  audioElements.push(element);
+};
+
+const publishMicrophone = async nextRoom => {
+  try {
+    await nextRoom.localParticipant.setMicrophoneEnabled(true);
+  } catch (error) {
+    if (nextRoom.state !== ConnectionState.Connected) throw error;
+    await nextRoom.localParticipant.setMicrophoneEnabled(true);
+  }
+
+  if (!nextRoom.localParticipant.isMicrophoneEnabled) {
+    throw new Error('microphone was not published');
+  }
+};
+
 export const disconnectLivekitRoom = async () => {
-  if (room) {
-    await room.disconnect();
-    room = null;
+  connectGeneration += 1;
+  const current = room;
+  room = null;
+  if (current) {
+    await current.disconnect();
   }
   clearAudio();
 };
 
-export const connectLivekitRoom = async ({ url, token, publish }) => {
-  await disconnectLivekitRoom();
-  room = new Room();
-  room.on(RoomEvent.TrackSubscribed, track => {
-    if (track.kind !== Track.Kind.Audio) return;
-    const element = track.attach();
-    element.autoplay = true;
-    document.body.appendChild(element);
-    audioElements.push(element);
+export const connectLivekitRoom = ({ url, token, publish }) =>
+  runExclusive(async () => {
+    const generation = connectGeneration + 1;
+    connectGeneration = generation;
+
+    if (room) {
+      const previous = room;
+      room = null;
+      await previous.disconnect();
+      clearAudio();
+    }
+
+    if (generation !== connectGeneration) return null;
+
+    const nextRoom = new Room({
+      disconnectOnPageLeave: false,
+      adaptiveStream: false,
+      dynacast: false,
+    });
+    room = nextRoom;
+    nextRoom.on(RoomEvent.TrackSubscribed, attachRemoteAudio);
+    nextRoom.on(RoomEvent.Disconnected, () => {
+      if (room === nextRoom) {
+        room = null;
+        clearAudio();
+      }
+    });
+
+    await nextRoom.connect(url, token);
+    if (generation !== connectGeneration || room !== nextRoom) {
+      await nextRoom.disconnect();
+      return null;
+    }
+
+    if (publish) {
+      await publishMicrophone(nextRoom);
+    }
+
+    if (generation !== connectGeneration || room !== nextRoom) {
+      return null;
+    }
+
+    if (nextRoom.state !== ConnectionState.Connected) {
+      throw new Error('livekit room disconnected before audio was ready');
+    }
+
+    return nextRoom;
   });
-  await room.connect(url, token);
-  if (publish) {
-    await room.localParticipant.setMicrophoneEnabled(true);
-  }
-  return room;
-};
 
 export const setMicrophoneMuted = async muted => {
   if (!room) return;

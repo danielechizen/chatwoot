@@ -31,6 +31,7 @@ const transferAgents = ref([]);
 const showTransfer = ref(false);
 const now = ref(Date.now());
 let durationTimer = null;
+let joinInFlight = false;
 
 const currentUserId = computed(() => currentUser.value?.id);
 
@@ -141,31 +142,38 @@ const applyCall = async payload => {
 };
 
 const joinRoom = async data => {
+  supervising.value = data.call?.agent_id !== currentUserId.value;
+  activeCall.value = data.call;
+  incomingCall.value = null;
+
   try {
     await connectLivekitRoom({
       url: data.livekit_url,
       token: data.token,
       publish: data.can_publish,
     });
-    supervising.value = data.call?.agent_id !== currentUserId.value;
-    activeCall.value = data.call;
-    incomingCall.value = null;
   } catch (error) {
-    await disconnectLivekitRoom();
+    await leaveCallUi();
     useAlert(t('LEAF_WHATSAPP_CALLING.MEDIA_FAILED'));
   }
 };
 
 const acceptIncoming = async () => {
+  const call = incomingCall.value;
+  if (!call || joinInFlight) return;
+
+  joinInFlight = true;
   try {
     const request =
-      incomingCall.value.status === 'transferring'
-        ? WhatsappCallingAPI.acceptTransfer(incomingCall.value.id)
-        : WhatsappCallingAPI.accept(incomingCall.value.id);
+      call.status === 'transferring'
+        ? WhatsappCallingAPI.acceptTransfer(call.id)
+        : WhatsappCallingAPI.accept(call.id);
     const { data } = await request;
     await joinRoom(data);
   } catch (error) {
     useAlert(t('LEAF_WHATSAPP_CALLING.ACCEPT_FAILED'));
+  } finally {
+    joinInFlight = false;
   }
 };
 
@@ -235,8 +243,15 @@ const onCallUpdated = payload => {
   applyCall(payload);
 };
 
-const onJoinRequested = data => {
-  joinRoom(data);
+const onJoinRequested = async data => {
+  if (joinInFlight) return;
+
+  joinInFlight = true;
+  try {
+    await joinRoom(data);
+  } finally {
+    joinInFlight = false;
+  }
 };
 
 const loadOpenCalls = async () => {

@@ -86,6 +86,8 @@ Native Chatwoot calling stays off. `channel_voice` and `calling_enabled` are not
 
 Rails and Sidekiq must share `/app/storage`. The recording job runs on Sidekiq and writes the Active Storage blob there; Rails serves `/rails/active_storage/disk`. Both processes also need `/var/leaf/recordings` mounted from the same volume as Egress.
 
+Docker Compose replaces a service `volumes` list when that service redefines `volumes`. An overlay that mounts only the recordings volume drops `storage_data:/app/storage` from Rails and Sidekiq. Each process then keeps Active Storage on its own container disk, the blob stays in the database, and `/rails/active_storage/disk` returns 404. Keep both mounts. See `deploy/whatsapp-calling/chatwoot-volumes.example.yml`.
+
 Core seams for this feature:
 
 - `config/routes.rb` — `namespace :leaf_whatsapp_calling`
