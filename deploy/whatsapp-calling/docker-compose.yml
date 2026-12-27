@@ -57,6 +57,11 @@ services:
       LIVEKIT_URL: ws://livekit:7880
       LIVEKIT_API_KEY: ${LEAF_LIVEKIT_API_KEY:?set LEAF_LIVEKIT_API_KEY}
       LIVEKIT_API_SECRET: ${LEAF_LIVEKIT_API_SECRET:?set LEAF_LIVEKIT_API_SECRET}
+      CONNECTOR_ANNOUNCE_FILE: ${CONNECTOR_ANNOUNCE_FILE:-/announce.wav}
+    # To replace the baked announcement, mount a PCM 16-bit WAV and set CONNECTOR_ANNOUNCE_FILE
+    # to the path inside the container, for example:
+    # volumes:
+    #   - ./announce.wav:/custom-announce.wav:ro
     depends_on:
       - livekit
 

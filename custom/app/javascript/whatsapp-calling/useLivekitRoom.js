@@ -1,4 +1,13 @@
-import { ConnectionState, Room, RoomEvent, Track } from 'livekit-client';
+import {
+  ConnectionState,
+  LogLevel,
+  Room,
+  RoomEvent,
+  Track,
+  setLogLevel,
+} from 'livekit-client';
+
+setLogLevel(LogLevel.silent);
 
 let room = null;
 let audioElements = [];
