@@ -31,12 +31,15 @@ const publishMicrophone = async nextRoom => {
     await nextRoom.localParticipant.setMicrophoneEnabled(true);
   } catch (error) {
     if (nextRoom.state !== ConnectionState.Connected) throw error;
-    await nextRoom.localParticipant.setMicrophoneEnabled(true);
+    try {
+      await nextRoom.localParticipant.setMicrophoneEnabled(true);
+    } catch (retryError) {
+      if (nextRoom.state !== ConnectionState.Connected) throw retryError;
+      return false;
+    }
   }
 
-  if (!nextRoom.localParticipant.isMicrophoneEnabled) {
-    throw new Error('microphone was not published');
-  }
+  return nextRoom.localParticipant.isMicrophoneEnabled;
 };
 
 export const disconnectLivekitRoom = async () => {
@@ -83,8 +86,9 @@ export const connectLivekitRoom = ({ url, token, publish }) =>
       return null;
     }
 
+    let microphonePublished = true;
     if (publish) {
-      await publishMicrophone(nextRoom);
+      microphonePublished = await publishMicrophone(nextRoom);
     }
 
     if (generation !== connectGeneration || room !== nextRoom) {
@@ -95,7 +99,7 @@ export const connectLivekitRoom = ({ url, token, publish }) =>
       throw new Error('livekit room disconnected before audio was ready');
     }
 
-    return nextRoom;
+    return { room: nextRoom, microphonePublished };
   });
 
 export const setMicrophoneMuted = async muted => {

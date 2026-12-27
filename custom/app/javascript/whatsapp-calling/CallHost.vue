@@ -147,11 +147,16 @@ const joinRoom = async data => {
   incomingCall.value = null;
 
   try {
-    await connectLivekitRoom({
+    const connected = await connectLivekitRoom({
       url: data.livekit_url,
       token: data.token,
       publish: data.can_publish,
     });
+    if (!connected) return;
+    if (data.can_publish && !connected.microphonePublished) {
+      muted.value = true;
+      useAlert(t('LEAF_WHATSAPP_CALLING.MICROPHONE_UNAVAILABLE'));
+    }
   } catch (error) {
     await leaveCallUi();
     useAlert(t('LEAF_WHATSAPP_CALLING.MEDIA_FAILED'));
@@ -204,8 +209,14 @@ const hangup = async () => {
 };
 
 const toggleMute = async () => {
-  muted.value = !muted.value;
-  await setMicrophoneMuted(muted.value);
+  const nextMuted = !muted.value;
+  try {
+    await setMicrophoneMuted(nextMuted);
+    muted.value = nextMuted;
+  } catch (error) {
+    muted.value = true;
+    useAlert(t('LEAF_WHATSAPP_CALLING.MICROPHONE_UNAVAILABLE'));
+  }
 };
 
 const openTransfer = async () => {

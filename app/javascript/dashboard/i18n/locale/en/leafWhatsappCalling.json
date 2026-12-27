@@ -33,6 +33,7 @@
     "TRANSFER_FAILED": "Could not transfer the WhatsApp call.",
     "SUPERVISE_FAILED": "Could not join the WhatsApp call.",
     "MEDIA_FAILED": "Could not connect to the WhatsApp call audio.",
+    "MICROPHONE_UNAVAILABLE": "No microphone is available. The call continues, but the contact cannot hear you.",
     "PERMISSION_REQUESTED": "A call permission request was sent. Wait for the contact to allow calls, then click Call again.",
     "PERMISSION_PENDING": "A call permission request is already pending. Wait for the contact to reply, then click Call again.",
     "PERMISSION_REQUEST_FAILED": "Could not send the call permission request.",

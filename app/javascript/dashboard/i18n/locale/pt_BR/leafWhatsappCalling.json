@@ -33,6 +33,7 @@
     "TRANSFER_FAILED": "Não foi possível transferir a ligação WhatsApp.",
     "SUPERVISE_FAILED": "Não foi possível entrar na ligação WhatsApp.",
     "MEDIA_FAILED": "Não foi possível conectar o áudio da ligação WhatsApp.",
+    "MICROPHONE_UNAVAILABLE": "Nenhum microfone está disponível. A ligação continua, mas o contato não consegue ouvir você.",
     "PERMISSION_REQUESTED": "Um pedido de permissão de ligação foi enviado. Espere o contato autorizar e clique em Ligar de novo.",
     "PERMISSION_PENDING": "Já existe um pedido de permissão de ligação pendente. Espere a resposta do contato e clique em Ligar de novo.",
     "PERMISSION_REQUEST_FAILED": "Não foi possível enviar o pedido de permissão de ligação.",
