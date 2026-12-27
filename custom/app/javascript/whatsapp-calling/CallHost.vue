@@ -1,11 +1,14 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
-import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useMapGetter } from 'dashboard/composables/store';
+import { frontendURL, conversationUrl } from 'dashboard/helper/URLHelper';
+import { VOICE_CALL_DIRECTION } from 'dashboard/components-next/message/constants';
 import { emitter } from 'shared/helpers/mitt';
 import Button from 'dashboard/components-next/button/Button.vue';
+import CallCard from 'dashboard/components-next/call/CallCard.vue';
 import WhatsappCallingAPI from 'custom/api/whatsappCalling';
 import { LEAF_WHATSAPP_CALL_JOIN, LEAF_WHATSAPP_CALL_UPDATED } from './cable';
 import {
@@ -14,8 +17,11 @@ import {
   setMicrophoneMuted,
 } from './useLivekitRoom';
 
+const RINGTONE_URL = '/audio/dashboard/ringtone.mp3';
+
 const { t } = useI18n();
-const { isAdmin } = useAdmin();
+const route = useRoute();
+const router = useRouter();
 const currentUser = useMapGetter('getCurrentUser');
 const incomingCall = ref(null);
 const activeCall = ref(null);
@@ -23,6 +29,8 @@ const muted = ref(false);
 const supervising = ref(false);
 const transferAgents = ref([]);
 const showTransfer = ref(false);
+const now = ref(Date.now());
+let durationTimer = null;
 
 const currentUserId = computed(() => currentUser.value?.id);
 
@@ -35,18 +43,70 @@ const isIncomingForMe = computed(() => {
   );
 });
 
-const canSupervise = computed(
-  () =>
-    isAdmin.value &&
-    activeCall.value &&
-    ['in_progress', 'transferring'].includes(activeCall.value.status)
-);
+const visibleCall = computed(() => activeCall.value || incomingCall.value);
+
+const cardState = computed(() => {
+  if (activeCall.value) return VOICE_CALL_DIRECTION.ONGOING;
+  if (incomingCall.value?.direction === 'outgoing') {
+    return VOICE_CALL_DIRECTION.OUTGOING;
+  }
+  return VOICE_CALL_DIRECTION.INCOMING;
+});
+
+const callInfo = computed(() => {
+  const call = visibleCall.value;
+  const contact = call?.contact || {};
+  return {
+    contactName: call?.contact_name || contact.name || '',
+    phoneNumber: contact.phone_number || '',
+    location: call?.inbox_name || contact.phone_number || '',
+    hasLocation: false,
+    countryFlag: '',
+    avatar: contact.avatar || '',
+  };
+});
+
+const cardCall = computed(() => {
+  const call = visibleCall.value;
+  if (!call) return null;
+  return {
+    callSid: String(call.id),
+    provider: 'whatsapp',
+    conversationId: call.conversation_display_id,
+    status: call.status,
+    onHold: false,
+  };
+});
+
+const formattedDuration = computed(() => {
+  const startedAt = activeCall.value?.started_at;
+  if (!startedAt) return '';
+  const total = Math.max(
+    0,
+    Math.floor((now.value - new Date(startedAt).getTime()) / 1000)
+  );
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+  return `${minutes.toString().padStart(2, '0')}:${seconds
+    .toString()
+    .padStart(2, '0')}`;
+});
+
+const ringtone = new Audio(RINGTONE_URL);
+ringtone.loop = true;
+ringtone.volume = 1;
+
+const stopRingtone = () => {
+  ringtone.pause();
+  ringtone.currentTime = 0;
+};
 
 const leaveCallUi = async () => {
   incomingCall.value = null;
   activeCall.value = null;
   supervising.value = false;
   showTransfer.value = false;
+  muted.value = false;
   await disconnectLivekitRoom();
 };
 
@@ -161,15 +221,14 @@ const transferTo = async agentId => {
   }
 };
 
-const supervise = async mode => {
-  const call = activeCall.value || incomingCall.value;
-  if (!call) return;
-  try {
-    const { data } = await WhatsappCallingAPI.supervise(call.id, mode);
-    await joinRoom(data);
-  } catch (error) {
-    useAlert(t('LEAF_WHATSAPP_CALLING.SUPERVISE_FAILED'));
-  }
+const goToConversation = call => {
+  const conversationId =
+    call?.conversation_display_id || visibleCall.value?.conversation_display_id;
+  const accountId = route.params.accountId;
+  if (!conversationId || !accountId) return;
+  router.push({
+    path: frontendURL(conversationUrl({ accountId, id: conversationId })),
+  });
 };
 
 const onCallUpdated = payload => {
@@ -187,6 +246,36 @@ const loadOpenCalls = async () => {
   });
 };
 
+watch(
+  () =>
+    isIncomingForMe.value &&
+    incomingCall.value?.direction !== 'outgoing' &&
+    !activeCall.value,
+  shouldRing => {
+    if (shouldRing) {
+      ringtone.play().catch(() => {});
+    } else {
+      stopRingtone();
+    }
+  },
+  { immediate: true }
+);
+
+watch(
+  () => Boolean(activeCall.value),
+  isActive => {
+    if (durationTimer) {
+      clearInterval(durationTimer);
+      durationTimer = null;
+    }
+    if (!isActive) return;
+    now.value = Date.now();
+    durationTimer = setInterval(() => {
+      now.value = Date.now();
+    }, 1000);
+  }
+);
+
 onMounted(() => {
   emitter.on(LEAF_WHATSAPP_CALL_UPDATED, onCallUpdated);
   emitter.on(LEAF_WHATSAPP_CALL_JOIN, onJoinRequested);
@@ -196,6 +285,8 @@ onMounted(() => {
 onUnmounted(() => {
   emitter.off(LEAF_WHATSAPP_CALL_UPDATED, onCallUpdated);
   emitter.off(LEAF_WHATSAPP_CALL_JOIN, onJoinRequested);
+  stopRingtone();
+  if (durationTimer) clearInterval(durationTimer);
   disconnectLivekitRoom();
 });
 </script>
@@ -203,100 +294,45 @@ onUnmounted(() => {
 <template>
   <div>
     <div
-      v-if="isIncomingForMe"
-      class="fixed z-50 flex flex-col gap-3 p-4 rounded-xl shadow-lg bg-n-solid-2 outline outline-1 outline-n-container ltr:right-4 rtl:left-4 bottom-4 w-80"
+      v-if="visibleCall"
+      class="fixed z-50 flex flex-col gap-3 ltr:right-4 rtl:left-4 bottom-4 w-[400px]"
     >
-      <p class="mb-0 text-sm font-medium text-n-slate-12">
-        {{ t('LEAF_WHATSAPP_CALLING.INCOMING_TITLE') }}
-      </p>
-      <p class="mb-0 text-sm text-n-slate-11">
-        {{ incomingCall.contact_name }}
-      </p>
-      <div class="flex gap-2">
+      <CallCard
+        :call="cardCall"
+        :state="cardState"
+        :call-info="callInfo"
+        :duration="formattedDuration"
+        :is-muted="muted"
+        :show-mute="Boolean(activeCall) && !supervising"
+        @accept="acceptIncoming"
+        @reject="rejectIncoming"
+        @dismiss="rejectIncoming"
+        @end="hangup"
+        @toggle-mute="toggleMute"
+        @go-to-conversation="goToConversation(visibleCall)"
+      />
+      <div
+        v-if="activeCall && !supervising"
+        class="flex flex-col gap-2 p-3 rounded-xl bg-n-solid-2 outline outline-1 outline-n-container"
+      >
         <Button
-          sm
-          :label="t('LEAF_WHATSAPP_CALLING.ACCEPT')"
-          @click="acceptIncoming"
-        />
-        <Button
-          v-if="incomingCall.status === 'ringing'"
-          sm
-          faded
-          slate
-          :label="t('LEAF_WHATSAPP_CALLING.REJECT')"
-          @click="rejectIncoming"
-        />
-      </div>
-    </div>
-
-    <div
-      v-if="activeCall"
-      class="fixed z-50 flex flex-col gap-3 p-4 rounded-xl shadow-lg bg-n-solid-2 outline outline-1 outline-n-container ltr:right-4 rtl:left-4 bottom-4 w-80"
-    >
-      <p class="mb-0 text-sm font-medium text-n-slate-12">
-        {{ t('LEAF_WHATSAPP_CALLING.IN_PROGRESS') }}
-      </p>
-      <div class="flex flex-wrap gap-2">
-        <Button
-          v-if="!supervising"
-          sm
-          faded
-          slate
-          :label="
-            muted
-              ? t('LEAF_WHATSAPP_CALLING.UNMUTE')
-              : t('LEAF_WHATSAPP_CALLING.MUTE')
-          "
-          @click="toggleMute"
-        />
-        <Button
-          v-if="!supervising"
           sm
           faded
           slate
           :label="t('LEAF_WHATSAPP_CALLING.TRANSFER')"
           @click="openTransfer"
         />
-        <Button
-          sm
-          :label="
-            supervising
-              ? t('LEAF_WHATSAPP_CALLING.LEAVE')
-              : t('LEAF_WHATSAPP_CALLING.HANGUP')
-          "
-          @click="hangup"
-        />
-      </div>
-      <div v-if="showTransfer" class="flex flex-col gap-1">
-        <button
-          v-for="agent in transferAgents"
-          :key="agent.id"
-          type="button"
-          class="px-2 py-1 text-sm text-start text-n-slate-12 hover:bg-n-alpha-2"
-          @click="transferTo(agent.id)"
-        >
-          {{ agent.name }}
-        </button>
-      </div>
-      <div v-if="canSupervise && !supervising" class="flex gap-2">
-        <Button
-          v-tooltip.bottom="t('LEAF_WHATSAPP_CALLING.LISTEN')"
-          sm
-          faded
-          slate
-          icon="i-lucide-headphones"
-          :aria-label="t('LEAF_WHATSAPP_CALLING.LISTEN')"
-          @click="supervise('listen')"
-        />
-        <Button
-          v-tooltip.bottom="t('LEAF_WHATSAPP_CALLING.JOIN')"
-          sm
-          faded
-          slate
-          icon="i-lucide-phone-call"
-          :aria-label="t('LEAF_WHATSAPP_CALLING.JOIN')"
-          @click="supervise('join')"
-        />
+        <div v-if="showTransfer" class="flex flex-col gap-1">
+          <button
+            v-for="agent in transferAgents"
+            :key="agent.id"
+            type="button"
+            class="px-2 py-1 text-sm text-start text-n-slate-12 hover:bg-n-alpha-2"
+            @click="transferTo(agent.id)"
+          >
+            {{ agent.name }}
+          </button>
+        </div>
       </div>
     </div>
   </div>

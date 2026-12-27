@@ -46,8 +46,64 @@ RSpec.describe Leaf::WhatsappCalling::PublishRecordingJob do
     described_class.perform_now(call.id)
 
     message = conversation.messages.order(:id).last
+    blob = message.attachments.first.file.blob
     expect(conversation.messages.count).to eq(1)
     expect(message.attachments.first.file_type).to eq('audio')
+    expect(message.message_type).to eq('incoming')
+    expect(message.sender).to eq(conversation.contact)
+    expect(blob.service.exist?(blob.key)).to be(true)
+  end
+
+  it 'places an outgoing call recording on the agent side' do
+    agent = create(:user, account: account, name: 'Carlos')
+    call = LeafWhatsappCall.create!(
+      account: account,
+      inbox: inbox,
+      conversation: conversation,
+      contact: conversation.contact,
+      agent: agent,
+      provider_call_id: 'wacid.record-out',
+      direction: 'outgoing',
+      status: 'completed',
+      room_name: 'leaf-call-recording',
+      recording_path: recording_path.to_s,
+      started_at: 1.minute.ago,
+      ended_at: Time.current
+    )
+
+    described_class.perform_now(call.id)
+
+    message = conversation.messages.order(:id).last
+    expect(message.message_type).to eq('outgoing')
+    expect(message.sender).to eq(agent)
+  end
+
+  it 'reattaches the recording when the blob is missing from storage' do
+    call = LeafWhatsappCall.create!(
+      account: account,
+      inbox: inbox,
+      conversation: conversation,
+      contact: conversation.contact,
+      provider_call_id: 'wacid.record-repair',
+      direction: 'incoming',
+      status: 'completed',
+      room_name: 'leaf-call-recording',
+      recording_path: recording_path.to_s,
+      started_at: 1.minute.ago,
+      ended_at: Time.current
+    )
+
+    described_class.perform_now(call.id)
+    message = conversation.messages.order(:id).last
+    blob = message.attachments.first.file.blob
+    blob.service.delete(blob.key)
+    expect(blob.service.exist?(blob.key)).to be(false)
+
+    described_class.perform_now(call.id)
+
+    repaired = conversation.messages.order(:id).last.attachments.first.file.blob
+    expect(conversation.messages.count).to eq(1)
+    expect(repaired.service.exist?(repaired.key)).to be(true)
   end
 
   it 'retries when the egress file is not on disk yet' do
@@ -92,7 +148,65 @@ RSpec.describe Leaf::WhatsappCalling::PublishRecordingJob do
     expect(conversation.messages.last.content).to eq(
       I18n.t('leaf_whatsapp_calling.missed_caption', direction: 'incoming')
     )
+    expect(conversation.messages.last.message_type).to eq('incoming')
+    expect(conversation.messages.last.sender).to eq(conversation.contact)
     expect(conversation.messages.last.content).not_to include(I18n.t('leaf_whatsapp_calling.unknown_agent'))
+  end
+
+  it 'does not duplicate the unanswered caption when the job runs again' do
+    call = LeafWhatsappCall.create!(
+      account: account,
+      inbox: inbox,
+      conversation: conversation,
+      contact: conversation.contact,
+      provider_call_id: 'wacid.missed-again',
+      direction: 'incoming',
+      status: 'rejected',
+      room_name: 'leaf-call-missed-again',
+      ended_at: Time.current
+    )
+
+    described_class.perform_now(call.id)
+    described_class.perform_now(call.id)
+
+    expect(conversation.messages.count).to eq(1)
+    expect(conversation.messages.last.sender).to eq(conversation.contact)
+  end
+
+  it 'moves an existing incoming recording to the contact side' do
+    call = LeafWhatsappCall.create!(
+      account: account,
+      inbox: inbox,
+      conversation: conversation,
+      contact: conversation.contact,
+      provider_call_id: 'wacid.record-side',
+      direction: 'incoming',
+      status: 'completed',
+      room_name: 'leaf-call-recording',
+      recording_path: recording_path.to_s,
+      started_at: 1.minute.ago,
+      ended_at: Time.current
+    )
+    message = conversation.messages.create!(
+      account_id: account.id,
+      inbox_id: inbox.id,
+      message_type: :incoming,
+      content: 'Ligação WhatsApp'
+    )
+    File.open(recording_path) do |file|
+      message.attachments.create!(
+        account_id: account.id,
+        file_type: :audio,
+        file: { io: file, filename: 'leaf-call-recording.ogg', content_type: 'audio/ogg' }
+      )
+    end
+
+    described_class.perform_now(call.id)
+
+    message = conversation.messages.order(:id).last
+    expect(conversation.messages.count).to eq(1)
+    expect(message.message_type).to eq('incoming')
+    expect(message.sender).to eq(conversation.contact)
   end
 
   it 'writes the unanswered caption in the account locale' do

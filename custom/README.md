@@ -84,6 +84,8 @@ The agent does not store the funnel. It calls this API with the administrator `A
 
 Native Chatwoot calling stays off. `channel_voice` and `calling_enabled` are not used. Custom code lives under `custom/`. LiveKit, Egress, and `leaf-whatsapp-connector` stay outside the Chatwoot image; see `deploy/whatsapp-calling` and `leaf-whatsapp-connector`. The Chatwoot image build ignores those directories.
 
+Rails and Sidekiq must share `/app/storage`. The recording job runs on Sidekiq and writes the Active Storage blob there; Rails serves `/rails/active_storage/disk`. Both processes also need `/var/leaf/recordings` mounted from the same volume as Egress.
+
 Core seams for this feature:
 
 - `config/routes.rb` — `namespace :leaf_whatsapp_calling`
