@@ -1294,5 +1294,6 @@ pt_BR:
     permission_accepted: 'O contato autorizou ligações WhatsApp. Faça a ligação de novo para começar.'
     permission_rejected: 'O contato recusou ligações WhatsApp.'
     recording_caption: 'Ligação WhatsApp (%{direction}), %{duration}, agente %{agent}.'
+    missed_caption: 'Ligação WhatsApp (%{direction}) não atendida.'
     recording_failed: 'Não foi possível anexar a gravação da ligação WhatsApp.'
     unknown_agent: 'desconhecido'

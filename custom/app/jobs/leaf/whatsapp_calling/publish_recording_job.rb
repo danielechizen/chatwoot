@@ -19,6 +19,8 @@ class Leaf::WhatsappCalling::PublishRecordingJob < ApplicationJob
       attach_recording(call, path)
     elsif recording_expected?(call)
       raise RecordingNotReady, "recording for call #{call.id} is not ready"
+    elsif unanswered?(call)
+      create_caption_message(call)
     else
       write_failure_note(call)
     end
@@ -39,6 +41,10 @@ class Leaf::WhatsappCalling::PublishRecordingJob < ApplicationJob
 
   def recording_expected?(call)
     call.egress_id.present? || call.recording_path.present?
+  end
+
+  def unanswered?(call)
+    call.started_at.blank?
   end
 
   def attach_recording(call, path)
@@ -73,6 +79,8 @@ class Leaf::WhatsappCalling::PublishRecordingJob < ApplicationJob
   end
 
   def caption_for(call)
+    return I18n.t('leaf_whatsapp_calling.missed_caption', direction: call.direction) if unanswered?(call)
+
     I18n.t(
       'leaf_whatsapp_calling.recording_caption',
       direction: call.direction,

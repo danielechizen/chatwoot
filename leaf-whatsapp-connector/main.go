@@ -163,6 +163,13 @@ func handleCallAction(cfg config, store *sessionStore, w http.ResponseWriter, r 
 			return
 		}
 		writeJSON(w, map[string]string{"ok": "true"})
+	case r.Method == http.MethodPost && action == "media":
+		if err := session.connectMedia(cfg); err != nil {
+			log.Printf("media: %v", err)
+			http.Error(w, "media failed", http.StatusBadGateway)
+			return
+		}
+		writeJSON(w, map[string]string{"ok": "true"})
 	case r.Method == http.MethodPost && action == "announce":
 		session.playAnnouncement(cfg.announceFile)
 		writeJSON(w, map[string]string{"ok": "true"})
@@ -201,7 +208,7 @@ func startInbound(cfg config, req inboundRequest) (*callSession, error) {
 	}
 	waitGathering(pc)
 	session.sdpAnswer = pc.LocalDescription().SDP
-	if err := session.startRoom(cfg); err != nil {
+	if err := session.prepareDecoder(); err != nil {
 		session.close()
 		return nil, err
 	}

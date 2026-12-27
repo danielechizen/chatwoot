@@ -1338,6 +1338,7 @@ en:
     permission_accepted: 'The contact allowed WhatsApp calls. Place the call again to start.'
     permission_rejected: 'The contact declined WhatsApp calls.'
     recording_caption: 'WhatsApp call (%{direction}), %{duration}, agent %{agent}.'
+    missed_caption: 'WhatsApp call (%{direction}) was not answered.'
     recording_failed: 'The WhatsApp call recording could not be attached.'
     unknown_agent: 'unknown'
 

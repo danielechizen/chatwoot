@@ -67,4 +67,35 @@ RSpec.describe Leaf::WhatsappCalling::SessionService do
   it 'does not treat a calls webhook as native voice' do
     expect(channel.voice_enabled?).to be(false)
   end
+
+  it 'starts inbound media only after the agent accepts' do
+    call = LeafWhatsappCall.create!(
+      account: account,
+      inbox: inbox,
+      conversation: conversation,
+      contact: conversation.contact,
+      provider_call_id: 'wacid.ringing',
+      direction: 'incoming',
+      status: 'ringing',
+      room_name: 'leaf-call-ringing'
+    )
+    connector = instance_double(
+      Leaf::WhatsappCalling::ConnectorClient,
+      prepare_inbound: { 'sdp_answer' => 'v=0' },
+      connect_media: { 'ok' => 'true' },
+      announce: true
+    )
+    graph = instance_double(Leaf::WhatsappCalling::GraphClient, accept: true)
+    recorder = instance_double(Leaf::WhatsappCalling::Recorder, start: true)
+    allow(Leaf::WhatsappCalling::ConnectorClient).to receive(:new).and_return(connector)
+    allow(Leaf::WhatsappCalling::GraphClient).to receive(:new).and_return(graph)
+    allow(Leaf::WhatsappCalling::Recorder).to receive(:new).and_return(recorder)
+
+    service.accept(call, agent)
+
+    expect(graph).to have_received(:accept).with('wacid.ringing', 'v=0')
+    expect(connector).to have_received(:connect_media).with('wacid.ringing')
+    expect(call.reload).to have_attributes(status: 'in_progress', agent_id: agent.id)
+    expect(call.started_at).to be_present
+  end
 end

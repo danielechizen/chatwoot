@@ -19,6 +19,10 @@ class Leaf::WhatsappCalling::ConnectorClient
     post("/v1/calls/#{call_id}/answer", sdp_answer: sdp_answer)
   end
 
+  def connect_media(call_id)
+    post("/v1/calls/#{call_id}/media", {})
+  end
+
   def announce(call_id)
     post("/v1/calls/#{call_id}/announce", {})
   end

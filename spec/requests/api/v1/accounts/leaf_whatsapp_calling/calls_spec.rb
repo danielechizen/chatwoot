@@ -62,4 +62,23 @@ RSpec.describe 'Leaf WhatsApp calling history' do
 
     expect(response.parsed_body.map { |item| item['id'] }).to eq([open_call.id])
   end
+
+  it 'keeps a ringing inbound call on the open-call list for the dashboard card' do
+    ringing = LeafWhatsappCall.create!(
+      account: account,
+      inbox: inbox,
+      conversation: conversation,
+      contact: conversation.contact,
+      provider_call_id: 'wacid.ringing-open',
+      direction: 'incoming',
+      status: 'ringing',
+      room_name: 'leaf-call-ringing-open'
+    )
+
+    get "/api/v1/accounts/#{account.id}/leaf_whatsapp_calling/calls",
+        headers: admin.create_new_auth_token
+
+    expect(response.parsed_body.map { |item| item['id'] }).to eq([ringing.id])
+    expect(response.parsed_body.first['status']).to eq('ringing')
+  end
 end

@@ -100,7 +100,13 @@ class Leaf::WhatsappCalling::WebhookHandler
     return if call.blank? || !call.open?
 
     connector.hangup(call.provider_call_id)
-    Leaf::WhatsappCalling::CallFinisher.new(@setting).finish(call, 'completed')
+    Leaf::WhatsappCalling::CallFinisher.new(@setting).finish(call, terminate_status(call))
+  end
+
+  def terminate_status(call)
+    return 'rejected' if call.started_at.blank?
+
+    'completed'
   end
 
   def graph_for_inbox(inbox)

@@ -14,6 +14,7 @@ class Leaf::WhatsappCalling::SessionService
     ensure_open_member!(call, agent)
     ensure_transfer_owner!(call, agent)
     accept_on_meta!(call) if call.incoming? && call.status == 'ringing'
+    connect_media!(call) if call.incoming?
     mark_answered!(call, agent)
     Leaf::WhatsappCalling::Recorder.new(@setting).start(call)
     connector.announce(call.provider_call_id)
@@ -95,6 +96,10 @@ class Leaf::WhatsappCalling::SessionService
     answer = connector_answer(call)
     raise Error, 'connector_failed' if answer.blank?
     raise Error, 'meta_accept_failed' unless graph_for(call).accept(call.provider_call_id, answer)
+  end
+
+  def connect_media!(call)
+    raise Error, 'connector_failed' if connector.connect_media(call.provider_call_id).blank?
   end
 
   def mark_answered!(call, agent)

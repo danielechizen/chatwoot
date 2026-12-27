@@ -156,17 +156,41 @@ func waitGathering(pc *webrtc.PeerConnection) {
 	<-gatherComplete
 }
 
-func (session *callSession) startRoom(cfg config) error {
-	encoder, err := opus.NewEncoder(sampleRate, 1, opus.AppVoIP)
-	if err != nil {
-		return err
+func (session *callSession) prepareDecoder() error {
+	if session.decoder != nil {
+		return nil
 	}
 	decoder, err := opus.NewDecoder(sampleRate, opusChannels)
 	if err != nil {
 		return err
 	}
-	session.encoder = encoder
 	session.decoder = decoder
+	return nil
+}
+
+func (session *callSession) connectMedia(cfg config) error {
+	session.mu.Lock()
+	started := session.room != nil
+	closed := session.closed
+	session.mu.Unlock()
+	if closed {
+		return fmt.Errorf("session closed")
+	}
+	if started {
+		return nil
+	}
+	return session.startRoom(cfg)
+}
+
+func (session *callSession) startRoom(cfg config) error {
+	encoder, err := opus.NewEncoder(sampleRate, 1, opus.AppVoIP)
+	if err != nil {
+		return err
+	}
+	if err := session.prepareDecoder(); err != nil {
+		return err
+	}
+	session.encoder = encoder
 	session.agentFrames = map[string][]int16{}
 
 	localTrack, err := lkmedia.NewPCMLocalTrack(sampleRate, 1, nil)
@@ -242,13 +266,18 @@ func (session *callSession) onMetaTrack(track *webrtc.TrackRemote) {
 			if err != nil {
 				return
 			}
-			frame := decodeMono(session.decoder, packet.Payload, pcm)
+			session.mu.Lock()
+			decoder := session.decoder
+			localTrack := session.localTrack
+			session.mu.Unlock()
+			if decoder == nil || localTrack == nil {
+				continue
+			}
+			frame := decodeMono(decoder, packet.Payload, pcm)
 			if len(frame) == 0 {
 				continue
 			}
-			if session.localTrack != nil {
-				_ = session.localTrack.WriteSample(frame)
-			}
+			_ = localTrack.WriteSample(frame)
 		}
 	}()
 }

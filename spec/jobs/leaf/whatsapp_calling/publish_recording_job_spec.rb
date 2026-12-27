@@ -72,4 +72,26 @@ RSpec.describe Leaf::WhatsappCalling::PublishRecordingJob do
     expect { described_class.new.perform(call.id) }.to raise_error(Leaf::WhatsappCalling::PublishRecordingJob::RecordingNotReady)
     expect(conversation.messages.count).to eq(0)
   end
+
+  it 'writes an unanswered caption without a recording failure note' do
+    call = LeafWhatsappCall.create!(
+      account: account,
+      inbox: inbox,
+      conversation: conversation,
+      contact: conversation.contact,
+      provider_call_id: 'wacid.missed',
+      direction: 'incoming',
+      status: 'rejected',
+      room_name: 'leaf-call-missed',
+      ended_at: Time.current
+    )
+
+    described_class.perform_now(call.id)
+
+    expect(conversation.messages.count).to eq(1)
+    expect(conversation.messages.last.content).to eq(
+      I18n.t('leaf_whatsapp_calling.missed_caption', direction: 'incoming')
+    )
+    expect(conversation.messages.last.content).not_to include(I18n.t('leaf_whatsapp_calling.unknown_agent'))
+  end
 end
