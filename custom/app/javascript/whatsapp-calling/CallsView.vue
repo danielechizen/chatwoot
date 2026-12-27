@@ -184,11 +184,13 @@ onUnmounted(() => {
             </div>
             <Button
               v-if="canListen(row.raw)"
+              v-tooltip.bottom="t('LEAF_WHATSAPP_CALLING.LISTEN')"
               sm
               faded
               slate
               class="shrink-0"
-              :label="t('LEAF_WHATSAPP_CALLING.LISTEN')"
+              icon="i-lucide-headphones"
+              :aria-label="t('LEAF_WHATSAPP_CALLING.LISTEN')"
               :is-loading="listeningId === row.raw.id"
               @click="listen(row.raw)"
             />

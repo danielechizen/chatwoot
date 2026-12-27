@@ -1289,3 +1289,10 @@ pt_BR:
       macos: 'macOS'
       after: 'Quando o RustDesk abrir, envie o ID e a senha de uso único ao atendente. Não envie uma senha permanente.'
       missing: 'Este link de instalação não está disponível.'
+  leaf_whatsapp_calling:
+    permission_request: 'Autorize ligações deste número para falarmos com você pelo WhatsApp.'
+    permission_accepted: 'O contato autorizou ligações WhatsApp. Faça a ligação de novo para começar.'
+    permission_rejected: 'O contato recusou ligações WhatsApp.'
+    recording_caption: 'Ligação WhatsApp (%{direction}), %{duration}, agente %{agent}.'
+    recording_failed: 'Não foi possível anexar a gravação da ligação WhatsApp.'
+    unknown_agent: 'desconhecido'

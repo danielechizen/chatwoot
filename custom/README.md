@@ -92,7 +92,7 @@ Core seams for this feature:
 - `app/javascript/dashboard/routes/dashboard/Dashboard.vue` — incoming call host
 - `app/javascript/dashboard/routes/dashboard/settings/settings.routes.js` — settings route
 - `app/javascript/dashboard/components-next/sidebar/Sidebar.vue` — settings entry
-- `app/javascript/dashboard/i18n/locale/en/leafWhatsappCalling.json` and `config/locales/en.yml`
+- `app/javascript/dashboard/i18n/locale/en/leafWhatsappCalling.json`, `app/javascript/dashboard/i18n/locale/pt_BR/leafWhatsappCalling.json`, `config/locales/en.yml`, and `config/locales/pt_BR.yml`
 
 `Leaf::Client.build` uses `Leaf::HttpAdapter` (`system_url` + `/api/v2`, header `x-auth-header`). TLS verification is off only for those Leaf requests. `Leaf::MockAdapter` stays in the repo and is not used for an enabled hook. `POST test` calls `GET /integrations/contracts?limit=1`. The controller requires an enabled `Integrations::Hook` with `app_id` `leaf_admin`.
 

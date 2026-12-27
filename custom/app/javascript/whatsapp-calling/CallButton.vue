@@ -99,21 +99,23 @@ watch(() => props.chat?.id, loadStatus);
       <Button
         v-if="isAdmin"
         v-tooltip.bottom="t('LEAF_WHATSAPP_CALLING.LISTEN')"
-        icon="i-lucide-ear"
+        icon="i-lucide-headphones"
         slate
         faded
         sm
         class="hidden md:inline-flex"
+        :aria-label="t('LEAF_WHATSAPP_CALLING.LISTEN')"
         @click="superviseOpenCall('listen')"
       />
       <Button
         v-if="isAdmin"
         v-tooltip.bottom="t('LEAF_WHATSAPP_CALLING.JOIN')"
-        icon="i-lucide-phone-forwarded"
+        icon="i-lucide-phone-call"
         slate
         faded
         sm
         class="hidden md:inline-flex"
+        :aria-label="t('LEAF_WHATSAPP_CALLING.JOIN')"
         @click="superviseOpenCall('join')"
       />
     </div>

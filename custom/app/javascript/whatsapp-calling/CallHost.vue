@@ -280,17 +280,21 @@ onUnmounted(() => {
       </div>
       <div v-if="canSupervise && !supervising" class="flex gap-2">
         <Button
+          v-tooltip.bottom="t('LEAF_WHATSAPP_CALLING.LISTEN')"
           sm
           faded
           slate
-          :label="t('LEAF_WHATSAPP_CALLING.LISTEN')"
+          icon="i-lucide-headphones"
+          :aria-label="t('LEAF_WHATSAPP_CALLING.LISTEN')"
           @click="supervise('listen')"
         />
         <Button
+          v-tooltip.bottom="t('LEAF_WHATSAPP_CALLING.JOIN')"
           sm
           faded
           slate
-          :label="t('LEAF_WHATSAPP_CALLING.JOIN')"
+          icon="i-lucide-phone-call"
+          :aria-label="t('LEAF_WHATSAPP_CALLING.JOIN')"
           @click="supervise('join')"
         />
       </div>
