@@ -54,11 +54,6 @@ const { isTrialing, isTrialWithoutCard } = useTrialStatus();
 const { isEnterprise } = useConfig();
 const store = useStore();
 
-// Calls run on the enterprise-only API (cloud runs enterprise); hide the entry
-// on community so it doesn't lead to a dashboard/CTA the backend can't serve.
-const isCallsAvailable = computed(
-  () => isOnChatwootCloud.value || isEnterprise
-);
 const { isEnabled: isKanbanEnabled, loadKanbanIntegration } =
   useKanbanEnabled();
 const searchShortcut = useKbd([`$mod`, 'k']);
@@ -617,17 +612,13 @@ const menuItems = computed(() => {
         },
       ],
     },
-    ...(isCallsAvailable.value
-      ? [
-          {
-            name: 'Calls',
-            label: t('SIDEBAR.CALLS'),
-            icon: 'i-lucide-phone',
-            to: accountScopedRoute('calls_dashboard_index'),
-            activeOn: ['calls_dashboard_index'],
-          },
-        ]
-      : []),
+    {
+      name: 'Calls',
+      label: t('SIDEBAR.CALLS'),
+      icon: 'i-lucide-phone',
+      to: accountScopedRoute('leaf_whatsapp_calls_index'),
+      activeOn: ['leaf_whatsapp_calls_index'],
+    },
     ...(isKanbanEnabled.value
       ? [
           {
@@ -1002,6 +993,12 @@ const menuItems = computed(() => {
           label: t('SIDEBAR.REMOTE_ACCESS'),
           icon: 'i-lucide-monitor-up',
           to: accountScopedRoute('rustdesk_settings_index'),
+        },
+        {
+          name: 'Settings WhatsApp Calling',
+          label: t('LEAF_WHATSAPP_CALLING.SIDEBAR'),
+          icon: 'i-lucide-phone',
+          to: accountScopedRoute('whatsapp_calling_settings_index'),
         },
         {
           name: 'Settings Billing',

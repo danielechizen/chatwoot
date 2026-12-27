@@ -2,6 +2,8 @@
 .env
 .env.*
 docker-compose.*
+leaf-whatsapp-connector
+deploy/whatsapp-calling
 docker/Dockerfile
 docker/dockerfiles
 log

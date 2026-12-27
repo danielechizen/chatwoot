@@ -56,6 +56,7 @@ module Chatwoot
     %w[
       custom/app/controllers custom/app/services custom/app/models
       custom/app/policies custom/app/presenters custom/app/listeners
+      custom/app/jobs
     ].each do |relative_path|
       path = Rails.root.join(relative_path)
       config.eager_load_paths << path if path.exist?
@@ -68,6 +69,8 @@ module Chatwoot
     require branding_initializer if branding_initializer.exist?
     kanban_initializer = Rails.root.join('custom/config/initializers/kanban.rb')
     require kanban_initializer if kanban_initializer.exist?
+    whatsapp_calling_initializer = Rails.root.join('custom/config/initializers/whatsapp_calling.rb')
+    require whatsapp_calling_initializer if whatsapp_calling_initializer.exist?
     # Add enterprise views to the view paths
     config.paths['app/views'].unshift('enterprise/app/views')
     custom_views = Rails.root.join('custom/app/views')

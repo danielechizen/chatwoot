@@ -16,6 +16,7 @@ import { markCallDismissed, isLocalCall } from 'dashboard/helper/voice';
 import { VOICE_CALL_DIRECTION } from 'dashboard/components-next/message/constants';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { onKanbanTaskUpdated, onKanbanTaskDeleted } from 'custom/kanban/cable';
+import { onLeafWhatsappCallUpdated } from 'custom/whatsapp-calling/cable';
 
 const { isImpersonating } = useImpersonation();
 const UNREAD_COUNTS_REFETCH_THROTTLE_MS = 5000;
@@ -80,6 +81,7 @@ class ActionCableConnector extends BaseActionCableConnector {
       'voice_call.ended': this.onVoiceCallEnded,
       'kanban.task.updated': onKanbanTaskUpdated,
       'kanban.task.deleted': onKanbanTaskDeleted,
+      'leaf.whatsapp_call.updated': onLeafWhatsappCallUpdated,
     };
   }
 

@@ -1,0 +1,75 @@
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  livekit:
+    image: livekit/livekit-server:v1.14.1
+    restart: unless-stopped
+    command: --config /etc/livekit.yaml
+    volumes:
+      - ./livekit.yaml:/etc/livekit.yaml:ro
+    environment:
+      LIVEKIT_KEYS: "${LEAF_LIVEKIT_API_KEY:?set LEAF_LIVEKIT_API_KEY}: ${LEAF_LIVEKIT_API_SECRET:?set LEAF_LIVEKIT_API_SECRET}"
+    ports:
+      - "7880:7880"
+      - "7881:7881"
+      - "50000-50100:50000-50100/udp"
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.leaflivekit.rule=Host(`${LEAF_LIVEKIT_HOST:?set LEAF_LIVEKIT_HOST}`)
+      - traefik.http.routers.leaflivekit.service=leaflivekit
+      - traefik.http.routers.leaflivekit.entrypoints=websecure
+      - traefik.http.routers.leaflivekit.tls.certresolver=letsencrypt
+      - traefik.http.routers.leaflivekit.tls=true
+      - traefik.http.services.leaflivekit.loadbalancer.server.port=7880
+      - traefik.docker.network=${LEAF_TRAEFIK_NETWORK:-traefik}
+    networks:
+      - default
+      - traefik
+    depends_on:
+      - redis
+
+  egress:
+    image: livekit/egress:v1.15.0
+    restart: unless-stopped
+    volumes:
+      - ./egress.yaml:/etc/egress.yaml:ro
+      - recordings:/var/leaf/recordings
+    environment:
+      EGRESS_CONFIG_FILE: /etc/egress.yaml
+      LIVEKIT_API_KEY: ${LEAF_LIVEKIT_API_KEY:?set LEAF_LIVEKIT_API_KEY}
+      LIVEKIT_API_SECRET: ${LEAF_LIVEKIT_API_SECRET:?set LEAF_LIVEKIT_API_SECRET}
+      LIVEKIT_WS_URL: ws://livekit:7880
+    depends_on:
+      - livekit
+      - redis
+
+  connector:
+    image: ${LEAF_WHATSAPP_CONNECTOR_IMAGE:-localhost:5000/leaf-whatsapp-connector:latest}
+    build: ../../leaf-whatsapp-connector
+    restart: unless-stopped
+    ports:
+      - "8090:8090"
+      - "40000-40100:40000-40100/udp"
+    environment:
+      CONNECTOR_TOKEN: ${LEAF_WHATSAPP_CONNECTOR_TOKEN:?set LEAF_WHATSAPP_CONNECTOR_TOKEN}
+      CONNECTOR_PUBLIC_IP: ${CONNECTOR_PUBLIC_IP:-}
+      LIVEKIT_URL: ws://livekit:7880
+      LIVEKIT_API_KEY: ${LEAF_LIVEKIT_API_KEY:?set LEAF_LIVEKIT_API_KEY}
+      LIVEKIT_API_SECRET: ${LEAF_LIVEKIT_API_SECRET:?set LEAF_LIVEKIT_API_SECRET}
+      CONNECTOR_ANNOUNCE_FILE: ${CONNECTOR_ANNOUNCE_FILE:-/announce.wav}
+    # To replace the baked announcement, mount a PCM 16-bit WAV and set CONNECTOR_ANNOUNCE_FILE
+    # to the path inside the container, for example:
+    # volumes:
+    #   - ./announce.wav:/custom-announce.wav:ro
+    depends_on:
+      - livekit
+
+volumes:
+  recordings:
+
+networks:
+  traefik:
+    name: ${LEAF_TRAEFIK_NETWORK:-traefik}
+    external: true
