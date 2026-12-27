@@ -14,6 +14,7 @@ Sync-friendly sidebar integration. The dashboard and the HTTP controller speak o
 - `app/javascript/dashboard/composables/useUISettings.js` and `app/javascript/dashboard/routes/dashboard/conversation/ContactPanel.vue` — conversation sidebar block for the card step.
 - `app/javascript/dashboard/helper/actionCable.js` — `kanban.task.updated` and `kanban.task.deleted`.
 - `vite.shared.ts` — `custom` alias for `custom/app/javascript`.
+- `tailwind.config.js` — `custom/app/javascript` so the incoming call card keeps its position classes.
 - `app/javascript/dashboard/i18n/locale/en/kanban.json`, `en/settings.json`, and `en/conversation.json` — English Kanban strings.
 - `app/views/widgets/show.html.erb` — `disableBranding: true`. The widget hides the Chatwoot mark without turning on the `disable_branding` feature. The help center footer is unchanged.
 - `config/initializers/01_inject_enterprise_edition_module.rb` — `const_get_maybe_false` must return nil, not false, when the receiver is not a module or the constant is missing. `&&` used to return boolean false, and the next lookup called `const_defined?` on that false. `const_defined?(name, false)` does not trigger Zeitwerk, so `Enterprise` can be missing at that moment too.
@@ -90,6 +91,7 @@ Core seams for this feature:
 - `app/javascript/dashboard/helper/actionCable.js` — `leaf.whatsapp_call.updated`
 - `app/javascript/dashboard/components/widgets/conversation/ConversationHeader.vue` — call button
 - `app/javascript/dashboard/routes/dashboard/Dashboard.vue` — incoming call host
+- `tailwind.config.js` — scan `custom/app/javascript` for call card classes
 - `app/javascript/dashboard/routes/dashboard/settings/settings.routes.js` — settings route
 - `app/javascript/dashboard/components-next/sidebar/Sidebar.vue` — settings entry
 - `app/javascript/dashboard/i18n/locale/en/leafWhatsappCalling.json`, `app/javascript/dashboard/i18n/locale/pt_BR/leafWhatsappCalling.json`, `config/locales/en.yml`, and `config/locales/pt_BR.yml`

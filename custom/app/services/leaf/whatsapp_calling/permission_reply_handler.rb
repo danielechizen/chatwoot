@@ -11,7 +11,7 @@ class Leaf::WhatsappCalling::PermissionReplyHandler
       account_id: inbox.account_id,
       inbox_id: inbox.id,
       message_type: :activity,
-      content: reply_content(reply)
+      content: I18n.with_locale(inbox.account.locale) { reply_content(reply) }
     )
   end
 

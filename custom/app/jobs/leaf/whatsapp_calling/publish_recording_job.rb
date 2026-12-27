@@ -6,13 +6,21 @@ class Leaf::WhatsappCalling::PublishRecordingJob < ApplicationJob
   retry_on StandardError, wait: 5.seconds, attempts: 5
   retry_on RecordingNotReady, wait: 5.seconds, attempts: 8 do |job, _error|
     call = LeafWhatsappCall.find_by(id: job.arguments.first)
-    job.send(:write_failure_note, call) if call.present?
+    next if call.blank?
+
+    I18n.with_locale(call.account.locale) { job.send(:write_failure_note, call) }
   end
 
   def perform(call_id)
     call = LeafWhatsappCall.find_by(id: call_id)
     return if call.blank?
 
+    I18n.with_locale(call.account.locale) { publish(call) }
+  end
+
+  private
+
+  def publish(call)
     setting = LeafWhatsappCallingSetting.find_by(account_id: call.account_id)
     path = recording_path(call, setting)
     if path.present? && File.exist?(path)
@@ -25,8 +33,6 @@ class Leaf::WhatsappCalling::PublishRecordingJob < ApplicationJob
       write_failure_note(call)
     end
   end
-
-  private
 
   def recording_path(call, setting)
     return call.recording_path if call.recording_path.present? && File.exist?(call.recording_path)
@@ -79,14 +85,18 @@ class Leaf::WhatsappCalling::PublishRecordingJob < ApplicationJob
   end
 
   def caption_for(call)
-    return I18n.t('leaf_whatsapp_calling.missed_caption', direction: call.direction) if unanswered?(call)
+    return I18n.t('leaf_whatsapp_calling.missed_caption', direction: direction_text(call)) if unanswered?(call)
 
     I18n.t(
       'leaf_whatsapp_calling.recording_caption',
-      direction: call.direction,
+      direction: direction_text(call),
       duration: duration_text(call),
       agent: call.agent&.name.presence || I18n.t('leaf_whatsapp_calling.unknown_agent')
     )
+  end
+
+  def direction_text(call)
+    I18n.t("leaf_whatsapp_calling.direction.#{call.direction}")
   end
 
   def duration_text(call)

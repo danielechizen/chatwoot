@@ -32,7 +32,10 @@ class Leaf::WhatsappCalling::OutboundStarter
 
     raise Leaf::WhatsappCalling::SessionService::Error, 'permission_pending' unless permission_request_allowed?(permission)
 
-    sent = graph_for_inbox(inbox).send_permission_request(wa_id, I18n.t('leaf_whatsapp_calling.permission_request'))
+    sent = graph_for_inbox(inbox).send_permission_request(
+      wa_id,
+      I18n.with_locale(inbox.account.locale) { I18n.t('leaf_whatsapp_calling.permission_request') }
+    )
     raise Leaf::WhatsappCalling::SessionService::Error, 'permission_request_failed' if sent.blank?
 
     raise Leaf::WhatsappCalling::SessionService::Error, 'permission_required'

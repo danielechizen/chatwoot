@@ -204,7 +204,7 @@ onUnmounted(() => {
   <div>
     <div
       v-if="isIncomingForMe"
-      class="fixed z-50 flex flex-col gap-3 p-4 rounded-xl shadow-lg bg-n-solid-2 outline outline-1 outline-n-container end-4 bottom-4 w-80"
+      class="fixed z-50 flex flex-col gap-3 p-4 rounded-xl shadow-lg bg-n-solid-2 outline outline-1 outline-n-container ltr:right-4 rtl:left-4 bottom-4 w-80"
     >
       <p class="mb-0 text-sm font-medium text-n-slate-12">
         {{ t('LEAF_WHATSAPP_CALLING.INCOMING_TITLE') }}
@@ -231,7 +231,7 @@ onUnmounted(() => {
 
     <div
       v-if="activeCall"
-      class="fixed z-50 flex flex-col gap-3 p-4 rounded-xl shadow-lg bg-n-solid-2 outline outline-1 outline-n-container end-4 bottom-4 w-80"
+      class="fixed z-50 flex flex-col gap-3 p-4 rounded-xl shadow-lg bg-n-solid-2 outline outline-1 outline-n-container ltr:right-4 rtl:left-4 bottom-4 w-80"
     >
       <p class="mb-0 text-sm font-medium text-n-slate-12">
         {{ t('LEAF_WHATSAPP_CALLING.IN_PROGRESS') }}

@@ -94,4 +94,71 @@ RSpec.describe Leaf::WhatsappCalling::PublishRecordingJob do
     )
     expect(conversation.messages.last.content).not_to include(I18n.t('leaf_whatsapp_calling.unknown_agent'))
   end
+
+  it 'writes the unanswered caption in the account locale' do
+    account.update!(locale: 'pt_BR')
+    call = LeafWhatsappCall.create!(
+      account: account,
+      inbox: inbox,
+      conversation: conversation,
+      contact: conversation.contact,
+      provider_call_id: 'wacid.missed-pt',
+      direction: 'incoming',
+      status: 'rejected',
+      room_name: 'leaf-call-missed-pt',
+      ended_at: Time.current
+    )
+
+    described_class.perform_now(call.id)
+
+    expect(conversation.messages.last.content).to eq('Ligação WhatsApp (recebida) não atendida.')
+  end
+
+  it 'writes the recording caption in the account locale' do
+    account.update!(locale: 'pt_BR')
+    agent = create(:user, account: account, name: 'Carlos')
+    started_at = Time.zone.parse('2026-12-27 03:18:00')
+    call = LeafWhatsappCall.create!(
+      account: account,
+      inbox: inbox,
+      conversation: conversation,
+      contact: conversation.contact,
+      agent: agent,
+      provider_call_id: 'wacid.record-pt',
+      direction: 'incoming',
+      status: 'completed',
+      room_name: 'leaf-call-recording-pt',
+      recording_path: recording_path.to_s,
+      started_at: started_at,
+      ended_at: started_at + 14.seconds
+    )
+
+    described_class.perform_now(call.id)
+
+    expect(conversation.messages.order(:id).first.content).to eq(
+      'Ligação WhatsApp (recebida), 14s, agente Carlos.'
+    )
+  end
+
+  it 'writes the recording failure note in the account locale' do
+    account.update!(locale: 'pt_BR')
+    call = LeafWhatsappCall.create!(
+      account: account,
+      inbox: inbox,
+      conversation: conversation,
+      contact: conversation.contact,
+      provider_call_id: 'wacid.failed-pt',
+      direction: 'incoming',
+      status: 'completed',
+      room_name: 'leaf-call-failed-pt',
+      started_at: 14.seconds.ago,
+      ended_at: Time.current
+    )
+
+    described_class.perform_now(call.id)
+
+    expect(conversation.messages.order(:id).last.content).to eq(
+      'Não foi possível anexar a gravação da ligação WhatsApp.'
+    )
+  end
 end

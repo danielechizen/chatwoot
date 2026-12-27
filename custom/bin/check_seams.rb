@@ -27,6 +27,7 @@ checks = [
   ['app/javascript/dashboard/composables/useUISettings.js', 'kanban_step'],
   ['app/javascript/dashboard/helper/actionCable.js', 'kanban.task.updated'],
   ['vite.shared.ts', "custom: path.resolve('./custom/app/javascript')"],
+  ['tailwind.config.js', './custom/app/javascript/**/*.vue'],
   ['config/routes.rb', 'resources :redirect_tokens, only: [:create]'],
   ['config/routes.rb', 'resource :redirect_token, only: [:create]'],
   ['config/routes.rb', 'namespace :rustdesk'],

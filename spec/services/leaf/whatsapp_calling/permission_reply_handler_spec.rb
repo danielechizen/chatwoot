@@ -52,4 +52,36 @@ RSpec.describe Leaf::WhatsappCalling::PermissionReplyHandler do
     expect(conversation.messages.last.message_type).to eq('activity')
     expect(channel.voice_enabled?).to be(false)
   end
+
+  it 'writes the permission reply in the account locale' do
+    account.update!(locale: 'pt_BR')
+    params = {
+      entry: [
+        {
+          changes: [
+            {
+              field: 'messages',
+              value: {
+                messages: [
+                  {
+                    from: '15551234567',
+                    interactive: {
+                      type: 'call_permission_reply',
+                      call_permission_reply: { response: 'accept', is_permanent: false }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+
+    described_class.new.perform(inbox, params)
+
+    expect(inbox.conversations.last.messages.last.content).to eq(
+      'O contato autorizou ligações WhatsApp. Faça a ligação de novo para começar.'
+    )
+  end
 end
