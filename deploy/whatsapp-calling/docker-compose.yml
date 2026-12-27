@@ -10,11 +10,23 @@ services:
     volumes:
       - ./livekit.yaml:/etc/livekit.yaml:ro
     environment:
-      LIVEKIT_KEYS: ${LEAF_LIVEKIT_API_KEY:?set LEAF_LIVEKIT_API_KEY}: ${LEAF_LIVEKIT_API_SECRET:?set LEAF_LIVEKIT_API_SECRET}
+      LIVEKIT_KEYS: "${LEAF_LIVEKIT_API_KEY:?set LEAF_LIVEKIT_API_KEY}: ${LEAF_LIVEKIT_API_SECRET:?set LEAF_LIVEKIT_API_SECRET}"
     ports:
       - "7880:7880"
       - "7881:7881"
       - "50000-50100:50000-50100/udp"
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.leaflivekit.rule=Host(`${LEAF_LIVEKIT_HOST:?set LEAF_LIVEKIT_HOST}`)
+      - traefik.http.routers.leaflivekit.service=leaflivekit
+      - traefik.http.routers.leaflivekit.entrypoints=websecure
+      - traefik.http.routers.leaflivekit.tls.certresolver=letsencrypt
+      - traefik.http.routers.leaflivekit.tls=true
+      - traefik.http.services.leaflivekit.loadbalancer.server.port=7880
+      - traefik.docker.network=${LEAF_TRAEFIK_NETWORK:-traefik}
+    networks:
+      - default
+      - traefik
     depends_on:
       - redis
 
@@ -50,3 +62,8 @@ services:
 
 volumes:
   recordings:
+
+networks:
+  traefik:
+    name: ${LEAF_TRAEFIK_NETWORK:-traefik}
+    external: true
