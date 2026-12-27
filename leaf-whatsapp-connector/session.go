@@ -113,6 +113,11 @@ func newPeerConnection(cfg config) (*webrtc.PeerConnection, *webrtc.TrackLocalSt
 	}
 
 	settingEngine := webrtc.SettingEngine{}
+	// Meta offers ICE-lite. Pion would otherwise answer setup:passive and wait
+	// as DTLS server, and WhatsApp never finishes that handshake.
+	if err := settingEngine.SetAnsweringDTLSRole(webrtc.DTLSRoleClient); err != nil {
+		return nil, nil, err
+	}
 	if cfg.publicIP != "" {
 		settingEngine.SetNAT1To1IPs([]string{cfg.publicIP}, webrtc.ICECandidateTypeHost)
 	}
