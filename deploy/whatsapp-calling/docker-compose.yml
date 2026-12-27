@@ -46,6 +46,7 @@ services:
       - redis
 
   connector:
+    image: ${LEAF_WHATSAPP_CONNECTOR_IMAGE:-localhost:5000/leaf-whatsapp-connector:latest}
     build: ../../leaf-whatsapp-connector
     restart: unless-stopped
     ports:

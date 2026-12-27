@@ -65,6 +65,7 @@ The agent does not store the funnel. It calls this API with the administrator `A
 - `custom/app/services/leaf/contract.rb`
 - `custom/app/services/leaf/mock_adapter.rb`
 - `custom/bin/publish-image.sh`
+- `custom/bin/publish-connector-image.sh`
 - `custom/app/services/leaf/fixtures/customers.json` plus `pix.png` and `boleto.pdf` (encoded into the payment payload at runtime)
 - `app/javascript/dashboard/api/leaf.js`
 - `app/javascript/dashboard/components-next/leaf/LeafCustomerPanel.vue`
@@ -103,6 +104,8 @@ Core seams for this feature:
 `Leaf::Client.build` uses `Leaf::HttpAdapter` (`system_url` + `/api/v2`, header `x-auth-header`). TLS verification is off only for those Leaf requests. `Leaf::MockAdapter` stays in the repo and is not used for an enabled hook. `POST test` calls `GET /integrations/contracts?limit=1`. The controller requires an enabled `Integrations::Hook` with `app_id` `leaf_admin`.
 
 Publish with `bash custom/bin/publish-image.sh local` (`localhost:5000/leaf-agent:latest` and `:<sha>`) or `bash custom/bin/publish-image.sh remote` (`$LEAF_REGISTRY/leaf-agent`, same tags).
+
+Publish the connector with `bash custom/bin/publish-connector-image.sh local` (`localhost:5000/leaf-whatsapp-connector:latest` and `:<sha>`) or `bash custom/bin/publish-connector-image.sh remote` (`$LEAF_REGISTRY/leaf-whatsapp-connector`, same tags).
 
 ## Contact API contract
 
