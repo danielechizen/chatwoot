@@ -27,6 +27,10 @@ class Rustdesk::Setting < ApplicationRecord
     hbbs_host.present? && public_key.present? && session_expiry_minutes.present?
   end
 
+  def available?
+    enabled? && configured?
+  end
+
   def web_client?
     open_mode == 'web'
   end

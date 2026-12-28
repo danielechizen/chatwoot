@@ -8,12 +8,13 @@ RSpec.describe 'RustDesk remote access sessions', type: :request do
   let(:admin_headers) { { api_access_token: admin.access_token.token } }
   let(:session_password) { 'one-time-secret' }
 
-  def configure_rustdesk(expiry_minutes: 30)
+  def configure_rustdesk(expiry_minutes: 30, enabled: true)
     Rustdesk::Setting.create!(
       account: account,
       hbbs_host: 'rustdesk.example.com',
       public_key: 'public-key-value',
-      session_expiry_minutes: expiry_minutes
+      session_expiry_minutes: expiry_minutes,
+      enabled: enabled
     )
   end
 
@@ -113,6 +114,16 @@ RSpec.describe 'RustDesk remote access sessions', type: :request do
     end
 
     it 'rejects session creation when RustDesk is not configured' do
+      start_remote_session
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['error']).to eq('not_configured')
+      expect(Rustdesk::Session.count).to eq(0)
+    end
+
+    it 'rejects session creation when remote access is disabled' do
+      configure_rustdesk(enabled: false)
+
       start_remote_session
 
       expect(response).to have_http_status(:unprocessable_entity)

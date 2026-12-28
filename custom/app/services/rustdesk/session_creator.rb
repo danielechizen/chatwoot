@@ -17,7 +17,7 @@ class Rustdesk::SessionCreator
 
   def perform
     setting = Rustdesk::Setting.find_by(account_id: @account.id)
-    return failure('not_configured') unless setting&.configured?
+    return failure('not_configured') unless setting&.available?
     return failure('invalid_remote_id') unless @remote_id.match?(REMOTE_ID_FORMAT)
     return failure('invalid_password') if @password.blank? || @password.length > 128
 

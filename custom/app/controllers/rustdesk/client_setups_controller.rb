@@ -26,7 +26,7 @@ class Rustdesk::ClientSetupsController < PublicController
   def load_setup
     account_id = Rustdesk::ClientSetupToken.account_id(params[:token])
     @setting = Rustdesk::Setting.find_by(account_id: account_id) if account_id
-    return true if @setting&.configured?
+    return true if @setting&.available?
 
     render plain: I18n.t('rustdesk.setup_page.missing'), status: :not_found
     false

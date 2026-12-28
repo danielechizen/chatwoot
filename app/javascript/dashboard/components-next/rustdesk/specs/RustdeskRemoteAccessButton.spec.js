@@ -42,7 +42,7 @@ const mountButton = () =>
 describe('RustdeskRemoteAccessButton', () => {
   beforeEach(() => {
     RustdeskAPI.getSettings.mockResolvedValue({
-      data: { configured: true, open_mode: 'local' },
+      data: { configured: true, enabled: true, open_mode: 'local' },
     });
     RustdeskAPI.createSession.mockResolvedValue({
       data: {
@@ -56,8 +56,26 @@ describe('RustdeskRemoteAccessButton', () => {
     });
   });
 
+  it('hides the remote access button when the setting is off', async () => {
+    RustdeskAPI.getSettings.mockResolvedValue({
+      data: { configured: true, enabled: false, open_mode: 'local' },
+    });
+    const wrapper = mountButton();
+    await flushPromises();
+
+    expect(wrapper.text()).not.toContain('CONVERSATION.HEADER.RUSTDESK.BUTTON');
+    expect(
+      wrapper
+        .findAll('button')
+        .some(button =>
+          button.text().includes('CONVERSATION.HEADER.RUSTDESK.BUTTON')
+        )
+    ).toBe(false);
+  });
+
   it('starts a session and shows the connect screen for the subscriber computer', async () => {
     const wrapper = mountButton();
+    await flushPromises();
     await wrapper.find('button').trigger('click');
     await flushPromises();
 
@@ -88,7 +106,7 @@ describe('RustdeskRemoteAccessButton', () => {
 
   it('opens the RustDesk web client in a new tab', async () => {
     RustdeskAPI.getSettings.mockResolvedValue({
-      data: { configured: true, open_mode: 'web' },
+      data: { configured: true, enabled: true, open_mode: 'web' },
     });
     RustdeskAPI.createSession.mockResolvedValue({
       data: {
@@ -102,6 +120,7 @@ describe('RustdeskRemoteAccessButton', () => {
     });
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     const wrapper = mountButton();
+    await flushPromises();
     await wrapper.find('button').trigger('click');
     await flushPromises();
 
@@ -126,6 +145,7 @@ describe('RustdeskRemoteAccessButton', () => {
       data: { setup_url: 'https://app.example.com/rustdesk/setup/token' },
     });
     const wrapper = mountButton();
+    await flushPromises();
     await wrapper.find('button').trigger('click');
     await flushPromises();
 

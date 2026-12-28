@@ -13,7 +13,7 @@ class Rustdesk::ClientSetupSender
 
   def perform
     setting = Rustdesk::Setting.find_by(account_id: @account.id)
-    return failure('not_configured') unless setting&.configured?
+    return failure('not_configured') unless setting&.available?
 
     setup_url = Rustdesk::ClientSetupUrl.for(@account)
     return failure('missing_frontend_url') if setup_url.blank?

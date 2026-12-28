@@ -5,12 +5,13 @@ RSpec.describe 'RustDesk client setup messages', type: :request do
   let(:admin) { create(:user, account: account, role: :administrator) }
   let(:conversation) { create(:conversation, account: account) }
 
-  def configure_rustdesk
+  def configure_rustdesk(enabled: true)
     Rustdesk::Setting.create!(
       account: account,
       hbbs_host: 'rustdesk.example.com',
       public_key: 'public-key-value',
-      session_expiry_minutes: 30
+      session_expiry_minutes: 30,
+      enabled: enabled
     )
   end
 
@@ -36,6 +37,18 @@ RSpec.describe 'RustDesk client setup messages', type: :request do
   end
 
   it 'rejects setup when RustDesk is not configured' do
+    post "/api/v1/accounts/#{account.id}/rustdesk/client_setup",
+         params: { conversation_id: conversation.display_id.to_s },
+         headers: { api_access_token: admin.access_token.token },
+         as: :json
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.parsed_body['error']).to eq('not_configured')
+  end
+
+  it 'rejects setup when remote access is disabled' do
+    configure_rustdesk(enabled: false)
+
     post "/api/v1/accounts/#{account.id}/rustdesk/client_setup",
          params: { conversation_id: conversation.display_id.to_s },
          headers: { api_access_token: admin.access_token.token },

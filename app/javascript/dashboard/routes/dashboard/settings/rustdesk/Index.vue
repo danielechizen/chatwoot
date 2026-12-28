@@ -8,10 +8,12 @@ import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Select from 'dashboard/components-next/select/Select.vue';
+import Switch from 'dashboard/components-next/switch/Switch.vue';
 
 const { t } = useI18n();
 const isLoading = ref(true);
 const isSaving = ref(false);
+const enabled = ref(false);
 const hbbsHost = ref('');
 const publicKey = ref('');
 const sessionExpiryMinutes = ref(30);
@@ -26,6 +28,7 @@ const loadSettings = async () => {
   isLoading.value = true;
   try {
     const { data } = await RustdeskAPI.getSettings();
+    enabled.value = data.enabled === true;
     hbbsHost.value = data.hbbs_host || '';
     publicKey.value = data.public_key || '';
     sessionExpiryMinutes.value = data.session_expiry_minutes || 30;
@@ -42,11 +45,13 @@ const saveSettings = async () => {
   isSaving.value = true;
   try {
     const { data } = await RustdeskAPI.updateSettings({
+      enabled: enabled.value,
       hbbs_host: hbbsHost.value,
       public_key: publicKey.value,
       session_expiry_minutes: Number(sessionExpiryMinutes.value),
       open_mode: openMode.value,
     });
+    enabled.value = data.enabled === true;
     hbbsHost.value = data.hbbs_host || '';
     publicKey.value = data.public_key || '';
     sessionExpiryMinutes.value = data.session_expiry_minutes || 30;
@@ -86,6 +91,20 @@ onMounted(loadSettings);
         class="flex flex-col max-w-2xl gap-4"
         @submit.prevent="saveSettings"
       >
+        <div class="flex items-center justify-between gap-4">
+          <div class="flex flex-col gap-1">
+            <span class="text-sm font-medium text-n-slate-12">
+              {{ t('RUSTDESK_SETTINGS.ENABLE') }}
+            </span>
+            <p class="mb-0 text-sm text-n-slate-11">
+              {{ t('RUSTDESK_SETTINGS.ENABLE_HELP') }}
+            </p>
+          </div>
+          <Switch
+            v-model="enabled"
+            :aria-label="t('RUSTDESK_SETTINGS.ENABLE')"
+          />
+        </div>
         <Input
           v-model="hbbsHost"
           :label="t('RUSTDESK_SETTINGS.HBBS_HOST')"
