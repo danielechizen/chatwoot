@@ -7,7 +7,8 @@ RSpec.describe 'RustDesk client setup', type: :request do
       account: account,
       hbbs_host: 'rustdesk.example.com',
       public_key: 'public-key-value',
-      session_expiry_minutes: 30
+      session_expiry_minutes: 30,
+      enabled: true
     )
   end
   let(:token) { Rustdesk::ClientSetupToken.generate(account.id) }

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useStore } from 'dashboard/composables/store';
@@ -26,6 +26,7 @@ const sessionStarted = ref(false);
 const isSubmitting = ref(false);
 const isSendingSetup = ref(false);
 const configured = ref(true);
+const enabled = ref(false);
 
 const conversationId = computed(() => props.chat?.id);
 const dialogTitle = computed(() =>
@@ -57,18 +58,30 @@ const resetForm = () => {
   sessionStarted.value = false;
 };
 
-const openDialog = async () => {
-  resetForm();
+const applySettings = data => {
+  enabled.value = data.enabled === true;
+  configured.value = data.configured === true;
+  openMode.value = data.open_mode || 'local';
+};
+
+const loadSettings = async () => {
   try {
     const { data } = await RustdeskAPI.getSettings();
-    configured.value = data.configured === true;
-    openMode.value = data.open_mode || 'local';
+    applySettings(data);
   } catch (error) {
+    enabled.value = false;
     configured.value = false;
     openMode.value = 'local';
   }
+};
+
+const openDialog = async () => {
+  resetForm();
+  await loadSettings();
   dialogRef.value?.open();
 };
+
+onMounted(loadSettings);
 
 const closeDialog = () => {
   resetForm();
@@ -162,25 +175,27 @@ const submitSession = async () => {
 
 <template>
   <div>
-    <Button
-      v-tooltip.bottom="t('CONVERSATION.HEADER.RUSTDESK.BUTTON')"
-      icon="i-lucide-monitor-up"
-      slate
-      faded
-      sm
-      :label="t('CONVERSATION.HEADER.RUSTDESK.BUTTON')"
-      class="hidden md:inline-flex"
-      @click="openDialog"
-    />
-    <Button
-      v-tooltip.bottom="t('CONVERSATION.HEADER.RUSTDESK.BUTTON')"
-      icon="i-lucide-monitor-up"
-      slate
-      faded
-      sm
-      class="md:hidden"
-      @click="openDialog"
-    />
+    <template v-if="enabled">
+      <Button
+        v-tooltip.bottom="t('CONVERSATION.HEADER.RUSTDESK.BUTTON')"
+        icon="i-lucide-monitor-up"
+        slate
+        faded
+        sm
+        :label="t('CONVERSATION.HEADER.RUSTDESK.BUTTON')"
+        class="hidden md:inline-flex"
+        @click="openDialog"
+      />
+      <Button
+        v-tooltip.bottom="t('CONVERSATION.HEADER.RUSTDESK.BUTTON')"
+        icon="i-lucide-monitor-up"
+        slate
+        faded
+        sm
+        class="md:hidden"
+        @click="openDialog"
+      />
+    </template>
     <Dialog
       ref="dialogRef"
       width="md"

@@ -100,9 +100,10 @@ Point DNS `rustdesk.example.com` at this host. Relay traffic uses the same host 
 1. Sign in as an administrator.
 2. Open Settings → Remote access.
 3. Save the ID server host, the public key, the session expiry, and whether agents open the local client or the web client.
-4. Confirm `FRONTEND_URL` is the public Chatwoot URL. The setup link is built from that value.
+4. Turn on Enable remote access. The setting stays off until an administrator enables it, including on accounts that already saved a server.
+5. Confirm `FRONTEND_URL` is the public Chatwoot URL. The setup link is built from that value.
 
-Agents receive only whether remote access is configured. The settings API returns the host, public key, and setup link to administrators.
+Agents receive whether remote access is enabled and configured. The settings API returns the host, public key, and setup link to administrators. While remote access is off, the conversation button stays hidden.
 
 ## Configure the subscriber client
 
@@ -138,7 +139,7 @@ If agents open the local client, the agent machine also needs RustDesk pointed a
 ## Start a session
 
 1. The subscriber client is already using this server.
-2. The agent opens Remote access and asks the subscriber for the ID and the one-time password shown on the subscriber screen.
+2. After remote access is enabled, the agent opens Remote access and asks the subscriber for the ID and the one-time password shown on the subscriber screen.
 3. The agent enters those values and clicks Connect.
 4. Chatwoot opens the connection chosen in Settings → Remote access. The local client uses a `rustdesk://` URL. The web client opens `https://rustdesk.com/web/` in a new tab. Both URLs include the subscriber ID, this ID server, the public key, and the one-time password.
 5. The subscriber receives a message asking them to keep RustDesk open and accept the connection. The message does not repeat the subscriber ID.

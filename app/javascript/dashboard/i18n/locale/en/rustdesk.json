@@ -2,6 +2,8 @@
   "RUSTDESK_SETTINGS": {
     "TITLE": "Remote access",
     "DESCRIPTION": "Save the self-hosted RustDesk ID server, public key, and session duration for this account.",
+    "ENABLE": "Enable remote access",
+    "ENABLE_HELP": "When this is off, the Remote access button stays hidden in conversations.",
     "LOADING": "Loading remote access settings",
     "HBBS_HOST": "ID server host",
     "HBBS_HOST_PLACEHOLDER": "rustdesk.example.com",

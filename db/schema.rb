@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_26_192215) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_28_002152) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1885,6 +1885,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_26_192215) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "open_mode", default: "local", null: false
+    t.boolean "enabled", default: false, null: false
     t.index ["account_id"], name: "index_rustdesk_settings_on_account_id", unique: true
   end
 
