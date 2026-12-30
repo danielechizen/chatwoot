@@ -11,6 +11,10 @@ Sync-friendly sidebar integration. The dashboard and the HTTP controller speak o
 - `app/javascript/dashboard/routes/dashboard/settings/integrations/integrations.routes.js` — Kanban settings under Integrations.
 - `config/integration/apps.yml` and `config/locales/en.yml` — Kanban integration catalog entry.
 - `app/javascript/dashboard/components-next/sidebar/Sidebar.vue` — Kanban menu entry, shown only when the integration is enabled.
+- `app/controllers/api/v1/accounts_controller.rb` — permits `custom_dashboard_script` on account update and stores it in account settings.
+- `app/javascript/dashboard/routes/dashboard/settings/account/Index.vue` — renders the custom dashboard script editor for administrators.
+- `app/javascript/dashboard/App.vue` — injects the current account `custom_dashboard_script` into the dashboard as `#custom-account-dashboard-script`.
+- `app/javascript/dashboard/i18n/locale/en/generalSettings.json` — English strings for the custom dashboard script editor.
 - `app/javascript/dashboard/composables/useUISettings.js` and `app/javascript/dashboard/routes/dashboard/conversation/ContactPanel.vue` — conversation sidebar block for the card step.
 - `app/javascript/dashboard/helper/actionCable.js` — `kanban.task.updated` and `kanban.task.deleted`.
 - `vite.shared.ts` — `custom` alias for `custom/app/javascript`.
@@ -49,11 +53,13 @@ The agent does not store the funnel. It calls this API with the administrator `A
 
 ## New code
 
-- `custom/lib/custom.rb` — empty `module Custom`, required at boot. Leaf code stays under `Leaf::`. The initializer must still return nil rather than false when a `Custom::` or `Enterprise::` constant is missing.
+- `custom/lib/custom.rb` — empty `module Custom`, required at boot. Leaf code stays under `Leaf::`. The initializer must still return nil rather than false when a `Custom::` or `Enterprise::` constant is missing. It also requires `custom/config/initializers/custom_script.rb`.
 - `custom/app/services/custom/branding.rb` — `Custom::Branding.apply!`
 - `custom/config/initializers/branding.rb` — applies branding once per process and prepends the plan reset hook
 - `custom/bin/check_seams.rb` — checks the fork seams after an upstream merge, including Kanban, Leaf boot, branding, redirect tokens, WhatsApp CTA delivery, the widget conversation thread, RustDesk remote access, and WhatsApp calling
 - `custom/config/initializers/kanban.rb` — prepends Kanban conversation payload, account associations, and ActionCable handlers
+- `custom/config/initializers/custom_script.rb` — adds `custom_dashboard_script` to `Account` settings via `store_accessor`
+- `custom/app/javascript/dashboard/CustomScriptSettings.vue` — administrator editor for the account dashboard script
 - `custom/db/migrate/20261226030733_create_kanban_tables.rb` — boards, steps, and tasks
 - `custom/db/migrate/20261226030734_create_kanban_join_tables.rb` — inbox and agent bindings, conversation links
 - `custom/app/javascript/kanban/` — board with drag and drop, conversation sidebar card, ActionCable handlers

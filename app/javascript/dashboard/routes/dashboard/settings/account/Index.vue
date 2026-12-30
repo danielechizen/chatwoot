@@ -6,6 +6,8 @@ import { useAlert } from 'dashboard/composables';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useConfig } from 'dashboard/composables/useConfig';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { useAdmin } from 'dashboard/composables/useAdmin';
+import CustomScriptSettings from 'custom/dashboard/CustomScriptSettings.vue';
 import { FEATURE_FLAGS } from '../../../../featureFlags';
 import WithLabel from 'v3/components/Form/WithLabel.vue';
 import NextInput from 'next/input/Input.vue';
@@ -28,14 +30,23 @@ export default {
     SectionLayout,
     WithLabel,
     NextInput,
+    CustomScriptSettings,
   },
   setup() {
     const { updateUISettings, uiSettings } = useUISettings();
     const { enabledLanguages } = useConfig();
     const { accountId } = useAccount();
+    const { isAdmin } = useAdmin();
     const v$ = useVuelidate();
 
-    return { updateUISettings, uiSettings, v$, enabledLanguages, accountId };
+    return {
+      updateUISettings,
+      uiSettings,
+      v$,
+      enabledLanguages,
+      accountId,
+      isAdmin,
+    };
   },
   data() {
     return {
@@ -248,6 +259,7 @@ export default {
       <woot-loading-state v-if="uiFlags.isFetchingItem" />
     </div>
     <AudioTranscription v-if="showAudioTranscriptionConfig" />
+    <CustomScriptSettings v-if="isAdmin" />
     <AccountId />
     <div v-if="!uiFlags.isFetchingItem && isOnChatwootCloud">
       <AccountDelete />

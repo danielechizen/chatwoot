@@ -71,15 +71,29 @@ export default {
     hideOnOnboardingView() {
       return !isOnOnboardingView(this.$route);
     },
+    currentAccount() {
+      if (!this.currentAccountId) return {};
+      return this.getAccount(this.currentAccountId) || {};
+    },
+    customDashboardScript() {
+      return this.currentAccount?.settings?.custom_dashboard_script || '';
+    },
   },
 
   watch: {
     currentAccountId: {
       immediate: true,
       handler() {
+        this.syncCustomDashboardScript();
         if (this.currentAccountId) {
           this.initializeAccount();
         }
+      },
+    },
+    customDashboardScript: {
+      immediate: true,
+      handler() {
+        this.syncCustomDashboardScript();
       },
     },
   },
@@ -95,6 +109,7 @@ export default {
     if (this.reconnectService) {
       this.reconnectService.disconnect();
     }
+    this.removeCustomDashboardScript();
   },
   methods: {
     initializeColorTheme() {
@@ -108,6 +123,21 @@ export default {
       if (locale) {
         this.$root.$i18n.locale = locale;
       }
+    },
+    removeCustomDashboardScript() {
+      const existingScript = document.getElementById(
+        'custom-account-dashboard-script'
+      );
+      if (existingScript) existingScript.remove();
+    },
+    syncCustomDashboardScript() {
+      this.removeCustomDashboardScript();
+      if (!this.customDashboardScript) return;
+
+      const script = document.createElement('script');
+      script.id = 'custom-account-dashboard-script';
+      script.textContent = this.customDashboardScript;
+      document.body.appendChild(script);
     },
     async initializeAccount() {
       await this.$store.dispatch('accounts/get');

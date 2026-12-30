@@ -63,7 +63,12 @@ checks = [
   ['app/views/layouts/vueapp.html.erb', "['FAVICON']"],
   ['enterprise/app/services/internal/reconcile_plan_config_service.rb', 'premium_config_reset_required?'],
   ['custom/config/initializers/branding.rb', 'def premium_config_reset_required?'],
-  ['custom/config/initializers/branding.rb', "File.basename($PROGRAM_NAME) == 'rake' && ARGV.any? { |arg| arg.include?('assets:precompile') }"]
+  ['custom/config/initializers/branding.rb', "File.basename($PROGRAM_NAME) == 'rake' && ARGV.any? { |arg| arg.include?('assets:precompile') }"],
+  ['custom/lib/custom.rb', 'custom/config/initializers/custom_script.rb'],
+  ['app/controllers/api/v1/accounts_controller.rb', 'custom_dashboard_script'],
+  ['app/javascript/dashboard/routes/dashboard/settings/account/Index.vue', 'CustomScriptSettings'],
+  ['app/javascript/dashboard/App.vue', 'custom-account-dashboard-script'],
+  ['app/javascript/dashboard/i18n/locale/en/generalSettings.json', 'CUSTOM_DASHBOARD_SCRIPT']
 ]
 
 failed = false
