@@ -14,6 +14,13 @@
       "ERROR": "Could not update settings, try again!",
       "SUCCESS": "Successfully updated account settings"
     },
+    "CUSTOM_DASHBOARD_SCRIPT": {
+      "TITLE": "Custom script",
+      "NOTE": "Paste the JavaScript that should run on this account dashboard.",
+      "SUBMIT": "Save",
+      "SUCCESS": "Script saved.",
+      "ERROR": "Could not save the script."
+    },
     "ACCOUNT_DELETE_SECTION": {
       "TITLE": "Delete your Account",
       "NOTE": "Once you delete your account, all your data will be deleted.",

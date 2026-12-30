@@ -71,15 +71,29 @@ export default {
     hideOnOnboardingView() {
       return !isOnOnboardingView(this.$route);
     },
+    currentAccount() {
+      if (!this.currentAccountId) return {};
+      return this.getAccount(this.currentAccountId) || {};
+    },
+    customDashboardScript() {
+      return this.currentAccount?.settings?.custom_dashboard_script || '';
+    },
   },
 
   watch: {
     currentAccountId: {
       immediate: true,
       handler() {
+        this.syncCustomDashboardScript();
         if (this.currentAccountId) {
           this.initializeAccount();
         }
+      },
+    },
+    customDashboardScript: {
+      immediate: true,
+      handler() {
+        this.syncCustomDashboardScript();
       },
     },
   },
@@ -95,6 +109,7 @@ export default {
     if (this.reconnectService) {
       this.reconnectService.disconnect();
     }
+    this.removeCustomDashboardScript();
   },
   methods: {
     initializeColorTheme() {
@@ -108,6 +123,48 @@ export default {
       if (locale) {
         this.$root.$i18n.locale = locale;
       }
+    },
+    removeCustomDashboardScript() {
+      const existingScript = document.getElementById(
+        'custom-account-dashboard-script'
+      );
+      if (existingScript) existingScript.remove();
+    },
+    syncCustomDashboardScript() {
+      this.removeCustomDashboardScript();
+      const rawScript = (this.customDashboardScript || '').trim();
+      if (!rawScript) return;
+
+      const script = document.createElement('script');
+      script.id = 'custom-account-dashboard-script';
+
+      const wrappedScript = rawScript.match(
+        /^<script\b([^>]*)>([\s\S]*)<\/script>$/i
+      );
+      if (wrappedScript) {
+        const attributeSource = wrappedScript[1];
+        const scriptBody = wrappedScript[2];
+        const attributePattern =
+          /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
+        let attributeMatch = attributePattern.exec(attributeSource);
+        while (attributeMatch) {
+          const attributeName = attributeMatch[1];
+          if (attributeName.toLowerCase() !== 'id') {
+            const attributeValue =
+              attributeMatch[2] ??
+              attributeMatch[3] ??
+              attributeMatch[4] ??
+              '';
+            script.setAttribute(attributeName, attributeValue);
+          }
+          attributeMatch = attributePattern.exec(attributeSource);
+        }
+        if (scriptBody) script.textContent = scriptBody;
+      } else {
+        script.textContent = rawScript;
+      }
+
+      document.body.appendChild(script);
     },
     async initializeAccount() {
       await this.$store.dispatch('accounts/get');
