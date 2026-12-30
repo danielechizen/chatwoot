@@ -132,11 +132,38 @@ export default {
     },
     syncCustomDashboardScript() {
       this.removeCustomDashboardScript();
-      if (!this.customDashboardScript) return;
+      const rawScript = (this.customDashboardScript || '').trim();
+      if (!rawScript) return;
 
       const script = document.createElement('script');
       script.id = 'custom-account-dashboard-script';
-      script.textContent = this.customDashboardScript;
+
+      const wrappedScript = rawScript.match(
+        /^<script\b([^>]*)>([\s\S]*)<\/script>$/i
+      );
+      if (wrappedScript) {
+        const attributeSource = wrappedScript[1];
+        const scriptBody = wrappedScript[2];
+        const attributePattern =
+          /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
+        let attributeMatch = attributePattern.exec(attributeSource);
+        while (attributeMatch) {
+          const attributeName = attributeMatch[1];
+          if (attributeName.toLowerCase() !== 'id') {
+            const attributeValue =
+              attributeMatch[2] ??
+              attributeMatch[3] ??
+              attributeMatch[4] ??
+              '';
+            script.setAttribute(attributeName, attributeValue);
+          }
+          attributeMatch = attributePattern.exec(attributeSource);
+        }
+        if (scriptBody) script.textContent = scriptBody;
+      } else {
+        script.textContent = rawScript;
+      }
+
       document.body.appendChild(script);
     },
     async initializeAccount() {
